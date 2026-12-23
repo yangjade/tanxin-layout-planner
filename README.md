@@ -2,8 +2,6 @@
 
 獨立可本機執行的室內佈局規劃工具。不需 LINE LIFF 登入。
 
-**線上版（GitHub Pages）：** https://yangjade.github.io/tanxin-layout-planner/
-
 ## 本機啟動
 
 ```bash

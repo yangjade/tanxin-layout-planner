@@ -6,8 +6,8 @@ import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
     resolveFixtureMountBaseCm,
-} from './LP_3D_furniture.js?v=19';
-import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=19';
+} from './LP_3D_furniture.js?v=20';
+import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=20';
 
 export const LP_3D_DEFAULTS = {
     WALL_HEIGHT_CM: 280,
@@ -43,6 +43,7 @@ export function classifyPlacedCabinet3DKind(cab) {
     const inDoorWindowGroup = DOOR_WINDOW_GROUPS.has(group);
 
     if (CABINET_NAME_GUARD_RE.test(name) || /窗簾|包管/.test(name)) return 'cabinet';
+    if (/圓弧轉角牆|弧形造型牆|圓弧拱門|弧形包柱|弧形半高隔間|天花板大樑|天花板樑/.test(name)) return 'cabinet';
     if (WINDOW_NAME_RE.test(name) && (inDoorWindowGroup || !/家具|家電|衛浴|系統櫃|櫃體|廚具/.test(group))) return 'window';
     if (/隔間|屏風|結構柱/.test(name)) return 'cabinet';
     if (inDoorWindowGroup) {
@@ -439,6 +440,7 @@ export function buildLayout3DDescriptor(layout, options = {}) {
         if (kind === 'cabinet') {
             heightCm = resolveFixtureDisplayHeightCm(displayCategory, cab, defaults.CABINET_HEIGHT_CM);
             if (displayCategory === 'column' && !(cab.data?.height > 0)) heightCm = wallHeight;
+            if (displayCategory === 'ceilingBeam' && !(cab.data?.height > 0)) heightCm = 45;
             baseYCm = resolveFixtureMountBaseCm(displayCategory, cab, heightCm, wallHeight);
         }
         const cx = cab.x + w / 2;
@@ -464,6 +466,9 @@ export function buildLayout3DDescriptor(layout, options = {}) {
             cabinetLed: resolveCabinetLed(cab),
             glbUrl: cab.glbUrl || cab.data?.glbUrl || '',
             glbData: cab.glbData || cab.data?.glbData || '',
+            colladaData: cab.colladaData || cab.data?.colladaData || '',
+            colladaZipData: cab.colladaZipData || cab.data?.colladaZipData || '',
+            curvedSoffit: !!(cab.curvedSoffit || cab.data?.curvedSoffit),
         });
     }
 

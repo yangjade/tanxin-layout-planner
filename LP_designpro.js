@@ -220,7 +220,25 @@ export function openingPlanSymbolSvg(item) {
     const d = Math.max(10, Number(item?.depth) || 15);
     const stroke = '#334155';
     let body = '';
-    if (/推拉|拉門/.test(name) && !/櫃/.test(name)) {
+    if (/圓弧轉角牆|弧形造型牆|圓弧拱門|弧形包柱|弧形半高隔間/.test(name)) {
+        const fill = '#f4efe6';
+        if (/圓弧轉角牆/.test(name)) {
+            body = `<path d="M2 ${d - 2} L2 ${d * 0.42} A ${w * 0.56} ${d * 0.56} 0 0 1 ${w * 0.58} 2 L${w - 2} 2 L${w - 2} ${d * 0.28} A ${w * 0.34} ${d * 0.34} 0 0 0 ${d * 0.28} ${d - 2} Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+        } else if (/弧形造型牆/.test(name)) {
+            body = `<path d="M2 ${d - 2} Q ${w / 2} ${-d * 0.15} ${w - 2} ${d - 2} L${w - 2} ${d * 0.42} Q ${w / 2} ${d * 0.08} 2 ${d * 0.42} Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+            <path d="M8 ${d * 0.55} Q ${w / 2} ${d * 0.22} ${w - 8} ${d * 0.55}" fill="none" stroke="#f5c16c" stroke-width="1.4"/>`;
+        } else if (/圓弧拱門/.test(name)) {
+            const pier = Math.max(6, w * 0.16);
+            body = `<rect x="1" y="1" width="${w - 2}" height="${d - 2}" fill="#f8fafc" stroke="${stroke}" stroke-width="1.4"/>
+            <path d="M${pier} ${d - 1} L${pier} ${d * 0.55} A ${(w - pier * 2) / 2} ${d * 0.7} 0 0 1 ${w - pier} ${d * 0.55} L${w - pier} ${d - 1}" fill="none" stroke="${stroke}" stroke-width="1.6"/>
+            <rect x="${pier}" y="${d * 0.62}" width="${w - pier * 2}" height="${d * 0.36}" fill="#ffffff"/>`;
+        } else if (/弧形包柱/.test(name)) {
+            body = `<ellipse cx="${w / 2}" cy="${d / 2}" rx="${w / 2 - 2}" ry="${d / 2 - 2}" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+            <ellipse cx="${w / 2}" cy="${d / 2}" rx="${Math.max(4, w / 2 - 7)}" ry="${Math.max(4, d / 2 - 7)}" fill="none" stroke="#c4a574" stroke-width="1.2"/>`;
+        } else {
+            body = `<path d="M2 ${d - 2} Q ${w / 2} 1 ${w - 2} ${d - 2} L${w - 6} ${d - 2} Q ${w / 2} ${d * 0.38} 6 ${d - 2} Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+        }
+    } else if (/推拉|拉門/.test(name) && !/櫃/.test(name)) {
         const glass = /霧玻|玻璃|黑框/.test(name);
         const fill = glass ? '#d7eef8' : '#e7d3b0';
         body = `

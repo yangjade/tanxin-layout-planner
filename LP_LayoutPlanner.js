@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=19';
+} from './LP_core.js?v=20';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=19';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=19';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=19';
+} from './LP_3D_furniture.js?v=20';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=20';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=20';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -44,20 +44,25 @@ import {
     syncMatchingAreaPoints,
     dimensionLabelPoint,
     wallSnapOptions,
-} from './LP_room_layout.js?v=19';
+    wallEdgeCursor,
+    snapDraggedWallVertex,
+    propagateSharedWallPoints,
+    snapCm,
+} from './LP_room_layout.js?v=20';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=19';
+} from './LP_quotation_budgetweb_export.js?v=20';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=19';
+} from './LP_glbLoader.js?v=20';
+import { prepareImportedModelFile, realisticInteriorSize } from './LP_model_import.js?v=20';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=19';
+} from './LP_cabinet_style.js?v=20';
 import {
     lightingPresetById,
     seedComboById,
@@ -75,13 +80,13 @@ import {
     WALL_FINISHES,
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
-} from './LP_designpro.js?v=19';
+} from './LP_designpro.js?v=20';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=19';
+} from './LP_tanxin_quote.js?v=20';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -143,8 +148,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=19&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=19';
+        ? `./LP_3DViewer.js?v=20&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=20';
 }
 
 async function ensureLp3dViewer() {
@@ -240,7 +245,12 @@ let selectedAreaId = null;
 let roomHeightCm = ROOM_HEIGHT_DEFAULT_CM;
 let pendingOpeningKind = null;
 let wallDrag = null;
+let pendingWallPress = null;
+let hoveredWallId = null;
+let vertexDragOrigin = null;
 let wallLengthEdit = null;
+let structureTool = null;
+let structureDraft = null;
 let studioSnapEnabled = true;
 let bgOpacity = 55;
 let wallFinish = 'plaster';
@@ -929,14 +939,49 @@ function addCabinet(data, x, y) {
     };
     if (data?.glbData) cab.glbData = data.glbData;
     if (data?.glbUrl) cab.glbUrl = data.glbUrl;
+    if (data?.colladaData) cab.colladaData = data.colladaData;
+    if (data?.colladaZipData) cab.colladaZipData = data.colladaZipData;
+    if (data?.finish) cab.finish = data.finish;
+    else if (/圓弧轉角牆|弧形造型牆|圓弧拱門|弧形包柱|弧形半高隔間|天花板大樑|結構柱/.test(String(data?.name || ''))) cab.finish = 'plaster';
     if (data?.cabinetStyle) cab.cabinetStyle = data.cabinetStyle;
     if (typeof data?.cabinetLed === 'boolean') cab.cabinetLed = data.cabinetLed;
+    if (/天花板大樑|天花板樑/.test(String(data?.name || ''))) {
+        cab.data.allowOverlap = true;
+        cab.data.adjustable = 'both';
+        cab.data.height = cab.data.height || 45;
+        cab.data.beamFlush = data.beamFlush !== false;
+        cab.data.beamDrop = Number(data.beamDrop) || 0;
+        cab.data.curvedSoffit = !!data.curvedSoffit;
+        cab.curvedSoffit = cab.data.curvedSoffit;
+    }
+    if (String(data?.name || '') === '結構柱') cab.data.adjustable = 'both';
     const openingKind = inferStudioOpeningKind(data);
     if (openingKind) cab.model3dKind = openingKind;
-    if (!suppressAutoWallSnap && !openingKind && studioSnapEnabled && data?.name !== '結構柱' && data?.name !== '地毯') {
+    const importedModel = !!(data?.glbData || data?.colladaData || data?.colladaZipData);
+    if (!suppressAutoWallSnap && !openingKind && !importedModel && studioSnapEnabled && data?.name !== '結構柱' && data?.name !== '天花板大樑' && data?.name !== '地毯') {
         orientAndSnapCabinetToWall(cab, 160);
     }
-    if (checkCollision(cab)) return showGlobalNotification("位置重疊，請更換位置", 3000, 'error');
+    if (checkCollision(cab)) {
+        const originX = cab.x;
+        const originY = cab.y;
+        let freed = false;
+        for (const off of [36, 72, 108, 150, 200, 260]) {
+            for (const [dx, dy] of [[off, 0], [0, off], [-off, 0], [0, -off], [off, off], [-off, off], [off, -off]]) {
+                cab.x = originX + dx;
+                cab.y = originY + dy;
+                if (!checkCollision(cab)) {
+                    freed = true;
+                    break;
+                }
+            }
+            if (freed) break;
+        }
+        if (!freed) {
+            cab.x = originX;
+            cab.y = originY;
+            return showGlobalNotification("位置重疊，請更換位置", 3000, 'error');
+        }
+    }
     placedCabinets.push(cab);
     studioCleared = false;
     renderAllCabinets();
@@ -1066,10 +1111,10 @@ function renderAllCabinets() {
     existingCabinets.forEach(el => el.remove());
 
     // 依分類圖層過濾
-    placedCabinets.forEach(cab => {
-        if (!isLayerGroupVisible(cab.data.group || '未分類')) return;
-        renderCabinet(cab);
-    });
+    const visible = placedCabinets.filter((cab) => isLayerGroupVisible(cab.data.group || '未分類'));
+    const beams = visible.filter((cab) => isCeilingBeamCab(cab));
+    const rest = visible.filter((cab) => !isCeilingBeamCab(cab));
+    [...beams, ...rest].forEach((cab) => renderCabinet(cab));
 
     // 確保 placeholder 的可見性正確
     document.getElementById('canvas-placeholder').style.display = placedCabinets.length > 0 ? 'none' : 'block';
@@ -1131,6 +1176,7 @@ function renderAllDrawnAreas() {
 function renderSingleArea(layer, area, isSelected) {
     const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     group.dataset.id = area.id;
+    if (area.type === 'wall' && hoveredWallId === area.id) group.classList.add('wall-hover');
 
     if (area.type === 'wall' && area.points?.length >= 2 && !area.pathData) {
         area.pathData = calculateWallPath(area.points, area.thickness || 15);
@@ -1194,13 +1240,19 @@ function renderSingleArea(layer, area, isSelected) {
         const hit = nearestWallEdge(area.points, x, y);
         if (!hit || hit.dist > 28) return;
         e.stopPropagation();
-        historyGesture.begin();
-        wallDrag = {
+        if (structureTool) {
+            startStructureDraft(e);
+            return;
+        }
+        pendingWallPress = {
             areaId: area.id,
             edgeIndex: hit.edgeIndex,
             startX: x,
             startY: y,
+            clientX: e.clientX,
+            clientY: e.clientY,
             origin: area.points.map((p) => ({ x: p.x, y: p.y })),
+            originAreas: cloneDrawnAreas(drawnAreas),
         };
         selectArea(area.id);
     });
@@ -1337,6 +1389,247 @@ function refreshWallPaths() {
     });
 }
 
+function cloneDrawnAreas(areas) {
+    return (areas || []).map((area) => ({
+        ...area,
+        points: Array.isArray(area.points) ? area.points.map((p) => ({ x: p.x, y: p.y })) : area.points,
+    }));
+}
+
+function isCeilingBeamCab(cab) {
+    return /天花板大樑|天花板樑/.test(String(cab?.data?.name || ''));
+}
+
+function isStructuralColumnCab(cab) {
+    return String(cab?.data?.name || '') === '結構柱';
+}
+
+function cabinetSizeLabel(cab) {
+    if (isCeilingBeamCab(cab)) {
+        const beamW = Math.round(Math.min(cab.currentW, cab.currentH));
+        return `樑 ${beamW}×${Math.round(getCabinetHeightCm(cab))} cm`;
+    }
+    return `${Math.round(cab.currentW)}x${Math.round(cab.currentH)} cm (${cmToFeet(cab.currentW)}x${cmToFeet(cab.currentH)}尺)`;
+}
+
+function findNearestWallHit(x, y, maxDist = 28) {
+    let best = null;
+    for (const area of drawnAreas) {
+        if (area.type !== 'wall' || !area.points?.length) continue;
+        const hit = nearestWallEdge(area.points, x, y);
+        if (!hit || hit.dist > maxDist) continue;
+        if (!best || hit.dist < best.hit.dist) best = { area, hit };
+    }
+    return best;
+}
+
+function updateWallHover(x, y) {
+    const lockWalls = document.getElementById('lock-walls-toggle')?.checked;
+    const lockDrawn = document.getElementById('lock-drawn-areas')?.checked;
+    if (lockWalls || lockDrawn || structureTool) {
+        if (!structureTool) canvas.style.cursor = '';
+        return;
+    }
+    const found = findNearestWallHit(x, y);
+    canvas.style.cursor = found ? wallEdgeCursor(found.area.points, found.hit.edgeIndex) : '';
+    const nextId = found?.area.id || null;
+    if (nextId === hoveredWallId) return;
+    hoveredWallId = nextId;
+    document.querySelectorAll('#drawn-areas-layer g').forEach((group) => {
+        group.classList.toggle('wall-hover', group.dataset.id === hoveredWallId);
+    });
+    if (found) renderVertexHandles(found.area);
+    else {
+        const selected = drawnAreas.find((area) => area.id === selectedAreaId);
+        if (selected) renderVertexHandles(selected);
+        else clearVertexHandles();
+    }
+}
+
+function canvasPointFromClient(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = viewScale || 1;
+    return {
+        x: (clientX - rect.left) / scale,
+        y: (clientY - rect.top) / scale,
+    };
+}
+
+function snapStructurePoint(x, y, eventLike = {}) {
+    if (!studioSnapEnabled || eventLike.altKey) return { x, y };
+    const opts = wallSnapOptions(eventLike);
+    return { x: snapCm(x, opts), y: snapCm(y, opts) };
+}
+
+function beginStructureTool(kind) {
+    structureTool = kind === 'column' ? 'column' : 'beam';
+    pendingOpeningKind = null;
+    if (isDrawing) cancelDrawing(true);
+    canvas.style.cursor = 'crosshair';
+    showGlobalNotification(structureTool === 'column' ? '在畫布上拖拉結構柱的寬與深' : '在畫布上拖拉天花板大樑的長與寬', 2200, 'info');
+    notifyStudioUi();
+}
+
+function ensureStructurePreview() {
+    let el = document.getElementById('ux-structure-draft');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'ux-structure-draft';
+    canvas.appendChild(el);
+    return el;
+}
+
+function startStructureDraft(e) {
+    if (!structureTool || e.button !== 0 || isDrawing || isBgEditMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const point = canvasPointFromClient(e.clientX, e.clientY);
+    const snapped = snapStructurePoint(point.x, point.y, e);
+    structureDraft = {
+        kind: structureTool,
+        startX: snapped.x,
+        startY: snapped.y,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        x: snapped.x,
+        y: snapped.y,
+        w: structureTool === 'column' ? 40 : 180,
+        d: 40,
+        moved: false,
+    };
+    updateStructureDraft(snapped.x, snapped.y, e);
+}
+
+function updateStructureDraft(mouseX, mouseY, e) {
+    if (!structureDraft) return;
+    if (!structureDraft.moved && Math.hypot(e.clientX - structureDraft.clientX, e.clientY - structureDraft.clientY) >= CAB_DRAG_THRESHOLD_PX) {
+        structureDraft.moved = true;
+    }
+    const snapped = snapStructurePoint(mouseX, mouseY, e);
+    const x = Math.min(structureDraft.startX, snapped.x);
+    const y = Math.min(structureDraft.startY, snapped.y);
+    let w = Math.abs(snapped.x - structureDraft.startX);
+    let d = Math.abs(snapped.y - structureDraft.startY);
+    if (!structureDraft.moved) {
+        w = structureDraft.kind === 'column' ? 40 : 180;
+        d = 40;
+        structureDraft.x = structureDraft.startX - w / 2;
+        structureDraft.y = structureDraft.startY - d / 2;
+    } else {
+        structureDraft.x = x;
+        structureDraft.y = y;
+        w = Math.max(12, w);
+        d = Math.max(12, d);
+    }
+    structureDraft.w = w;
+    structureDraft.d = d;
+    const preview = ensureStructurePreview();
+    preview.className = structureDraft.kind === 'beam' ? 'is-beam' : 'is-column';
+    preview.style.left = `${structureDraft.x}px`;
+    preview.style.top = `${structureDraft.y}px`;
+    preview.style.width = `${structureDraft.w}px`;
+    preview.style.height = `${structureDraft.d}px`;
+    preview.hidden = false;
+    const readout = document.getElementById('ux-wall-drag-readout');
+    if (readout) {
+        readout.hidden = false;
+        readout.textContent = structureDraft.kind === 'beam'
+            ? `樑 ${Math.round(Math.min(w, d))}×45 · ${Math.round(Math.max(w, d))} cm`
+            : `柱 ${Math.round(w)}×${Math.round(d)} cm`;
+        readout.style.left = `${e.clientX + 16}px`;
+        readout.style.top = `${e.clientY + 16}px`;
+    }
+}
+
+function fallbackBeamItem() {
+    return {
+        name: '天花板大樑',
+        width: 180,
+        depth: 40,
+        height: 45,
+        unitPrice: 0,
+        pricingType: 'none',
+        adjustable: 'both',
+        defaultOpacity: 72,
+        allowOverlap: true,
+        group: '其他工程',
+        img: '',
+    };
+}
+
+function snapColumnToWallsAndCorners(cab) {
+    if (!cab || !studioSnapEnabled) return;
+    const corners = [
+        { x: cab.x, y: cab.y },
+        { x: cab.x + cab.currentW, y: cab.y },
+        { x: cab.x + cab.currentW, y: cab.y + cab.currentH },
+        { x: cab.x, y: cab.y + cab.currentH },
+    ];
+    const verts = collectVerticesFromDrawnAreas(drawnAreas);
+    let best = null;
+    for (const corner of corners) {
+        for (const vert of verts) {
+            const dist = Math.hypot(corner.x - vert.x, corner.y - vert.y);
+            if (dist <= 22 && (!best || dist < best.dist)) {
+                best = { dist, dx: vert.x - corner.x, dy: vert.y - corner.y };
+            }
+        }
+    }
+    if (best) {
+        cab.x += best.dx;
+        cab.y += best.dy;
+        return;
+    }
+    orientAndSnapCabinetToWall(cab, 36);
+}
+
+function finishStructureDraft() {
+    if (!structureDraft) return;
+    const draft = structureDraft;
+    structureDraft = null;
+    const preview = document.getElementById('ux-structure-draft');
+    if (preview) preview.hidden = true;
+    const readout = document.getElementById('ux-wall-drag-readout');
+    if (readout) readout.hidden = true;
+    const item = draft.kind === 'column'
+        ? (findCatalogItemByName('結構柱') || fallbackOpeningItem('結構柱'))
+        : (findCatalogItemByName('天花板大樑') || fallbackBeamItem());
+    const placed = {
+        ...item,
+        width: Math.round(draft.w),
+        depth: Math.round(draft.d),
+        height: draft.kind === 'column' ? (item.height || roomHeightCm) : (item.height || 45),
+        adjustable: 'both',
+        allowOverlap: draft.kind === 'beam' ? true : !!item.allowOverlap,
+        beamFlush: true,
+        beamDrop: 0,
+        curvedSoffit: false,
+    };
+    const prevSnap = suppressAutoWallSnap;
+    suppressAutoWallSnap = true;
+    addCabinet(placed, draft.x, draft.y);
+    suppressAutoWallSnap = prevSnap;
+    const cab = placedCabinets[placedCabinets.length - 1];
+    if (cab && isStructuralColumnCab(cab)) {
+        snapColumnToWallsAndCorners(cab);
+        renderAllCabinets();
+        selectCabinet(cab.id);
+        saveState();
+        scheduleLp3dRebuild();
+    }
+    structureTool = null;
+    canvas.style.cursor = '';
+    notifyStudioUi();
+}
+
+function cancelStructureTool() {
+    structureTool = null;
+    structureDraft = null;
+    const preview = document.getElementById('ux-structure-draft');
+    if (preview) preview.hidden = true;
+    canvas.style.cursor = '';
+}
+
 function applyRoomDimensions(width, depth, height) {
     if (Number.isFinite(height) && height >= 220) roomHeightCm = Math.round(height);
     const size = measureRoomSize(drawnAreas, roomHeightCm);
@@ -1377,7 +1670,7 @@ function renderVertexHandles(area) {
     // [您的要求] 核心修正：將控點渲染到最上層的預覽圖層，才能接收滑鼠事件
     const layer = document.getElementById('drawing-preview-layer');
     layer.style.display = 'block'; // 確保圖層可見
-    layer.style.pointerEvents = 'all'; // 讓這個圖層可以接收滑鼠事件
+    layer.style.pointerEvents = 'none';
 
     // 建立一個專門放控點的群組，方便管理
     let handleGroup = document.getElementById('area-vertex-handles');
@@ -1397,14 +1690,20 @@ function renderVertexHandles(area) {
         handle.setAttribute('stroke', '#3b82f6'); // [您的要求] 修正拼寫錯誤
         handle.setAttribute('stroke-width', '2');
         handle.style.cursor = 'move';
+        handle.style.pointerEvents = 'auto';
 
         // 為每個控點綁定 mousedown 事件
         handle.addEventListener('mousedown', (e) => {
             e.stopPropagation();
-            historyGesture.begin();
             isDraggingVertex = true;
             draggedAreaId = area.id;
             draggedVertexIndex = index;
+            vertexDragOrigin = {
+                point: { x: point.x, y: point.y },
+                clientX: e.clientX,
+                clientY: e.clientY,
+                moved: false,
+            };
         });
         handleGroup.appendChild(handle);
     });
@@ -1537,6 +1836,8 @@ function renderAllAnnotations() {
 function renderCabinet(cab) {
     const el = document.createElement('div');
     el.className = 'placed-cabinet';
+    if (isCeilingBeamCab(cab)) el.classList.add('is-ceiling-beam');
+    if (isStructuralColumnCab(cab)) el.classList.add('is-structural-column');
     if (cab.data.isWall) {
         // [v9.1] 牆壁顯示與鎖定控制
         const showWalls = document.getElementById('show-walls-toggle') ? document.getElementById('show-walls-toggle').checked : true;
@@ -1561,7 +1862,9 @@ function renderCabinet(cab) {
     // [v9.0 重構] 根據 adjustable 屬性生成對應方向的拉伸控點
     // 支援: width (左右), depth (上下), both (四邊), none (無)
     const openingItem = !!inferStudioOpeningKind(cab.data);
-    const adjustable = cab.data.adjustable ?? (openingItem ? 'none' : 'both');
+    const adjustable = (isCeilingBeamCab(cab) || isStructuralColumnCab(cab))
+        ? 'both'
+        : (cab.data.adjustable ?? (openingItem ? 'none' : 'both'));
     let handlesHtml = '';
 
     // [v9.10 修正] 支援 Inline SVG 渲染，解決 Data URI 編碼問題與 vector-effect 失效問題
@@ -1595,11 +1898,15 @@ function renderCabinet(cab) {
     el.innerHTML = `
         ${svgContent}
         ${handlesHtml}
-        <div class="size-label">${Math.round(cab.currentW)}x${Math.round(cab.currentH)} cm (${cmToFeet(cab.currentW)}x${cmToFeet(cab.currentH)}尺)</div>
+        <div class="size-label">${cabinetSizeLabel(cab)}</div>
+        ${isCeilingBeamCab(cab) ? '<div class="beam-hit beam-hit-n"></div><div class="beam-hit beam-hit-s"></div><div class="beam-hit beam-hit-e"></div><div class="beam-hit beam-hit-w"></div>' : ''}
     `;
 
     // 綁定元件拖曳事件
     el.onmousedown = (e) => startCabDrag(e, cab);
+    el.querySelectorAll('.beam-hit').forEach((hit) => {
+        hit.addEventListener('mousedown', (e) => startCabDrag(e, cab));
+    });
 
     // 綁定拉伸控點事件
     const handles = el.querySelectorAll('.resize-handle');
@@ -1713,6 +2020,13 @@ function cabPlanImage(cab) {
     if (img && !preferGlyph) return img;
     if (cab?.data?.isWall) return '';
     if (img.startsWith('<svg') && !preferGlyph) return img;
+    if (isCeilingBeamCab(cab)) {
+        const w = Math.max(8, cab.currentW || cab.data?.width || 180);
+        const d = Math.max(8, cab.currentH || cab.data?.depth || 40);
+        const curved = !!(cab.curvedSoffit || cab.data?.curvedSoffit);
+        const rx = curved ? Math.min(10, d / 2) : 1;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${d}" width="100%" height="100%" preserveAspectRatio="none"><rect x="1" y="1" width="${w - 2}" height="${d - 2}" rx="${rx}" fill="rgba(100,116,139,0.16)" stroke="#64748b" stroke-width="1.6" stroke-dasharray="7 4"/></svg>`;
+    }
     const openingSvg = openingPlanSymbolSvg({
         name: cab?.data?.name,
         group: cab?.data?.group,
@@ -1769,7 +2083,7 @@ function applyCabinetVisualUpdate(cab) {
     updateCabStyle(el, cab);
     const label = el.querySelector('.size-label');
     if (label) {
-        label.textContent = `${Math.round(cab.currentW)}x${Math.round(cab.currentH)} cm (${cmToFeet(cab.currentW)}x${cmToFeet(cab.currentH)}尺)`;
+        label.textContent = cabinetSizeLabel(cab);
     }
     if (checkCollision(cab, cab.id)) {
         el.classList.add('collision-warning');
@@ -2192,6 +2506,12 @@ function handleKeyDown(e) {
         e.preventDefault();
         pendingOpeningKind = null;
         lp3dViewer?.restoreOrbitInteraction?.();
+        notifyStudioUi();
+        return;
+    }
+    if (e.key === 'Escape' && (structureTool || structureDraft)) {
+        e.preventDefault();
+        cancelStructureTool();
         notifyStudioUi();
         return;
     }
@@ -2720,7 +3040,16 @@ function handleGlobalMove(e) {
         return;
     }
 
+    if (pendingWallPress && !wallDrag) {
+        if (Math.hypot(e.clientX - pendingWallPress.clientX, e.clientY - pendingWallPress.clientY) < CAB_DRAG_THRESHOLD_PX) return;
+        historyGesture.begin();
+        wallDrag = { ...pendingWallPress, moved: true };
+        pendingWallPress = null;
+    }
+
     if (wallDrag) {
+        const originAreas = wallDrag.originAreas || cloneDrawnAreas(drawnAreas);
+        drawnAreas = cloneDrawnAreas(originAreas);
         const area = drawnAreas.find((item) => item.id === wallDrag.areaId);
         if (area) {
             const nextPoints = offsetWallEdge(
@@ -2730,13 +3059,18 @@ function handleGlobalMove(e) {
                 mouseY - wallDrag.startY,
                 wallSnapOptions(e),
             );
+            const moves = [];
+            nextPoints.forEach((point, index) => {
+                const prev = wallDrag.origin[index];
+                if (prev && (prev.x !== point.x || prev.y !== point.y)) {
+                    moves.push({ from: { x: prev.x, y: prev.y }, to: { x: point.x, y: point.y } });
+                }
+            });
+            drawnAreas = propagateSharedWallPoints(drawnAreas, moves);
             drawnAreas = syncMatchingAreaPoints(drawnAreas, nextPoints, wallDrag.origin);
-            const dragged = drawnAreas.find((item) => item.id === wallDrag.areaId);
-            if (dragged) {
-                dragged.points = nextPoints;
-                if (dragged.type === 'wall') dragged.pathData = calculateWallPath(nextPoints, dragged.thickness || 15);
-            }
+            refreshWallPaths();
             renderAllDrawnAreas();
+            if (selectedAreaId) renderVertexHandles(drawnAreas.find((item) => item.id === selectedAreaId) || area);
             const size = measureRoomSize(drawnAreas, roomHeightCm);
             const readout = document.getElementById('ux-wall-drag-readout');
             if (readout) {
@@ -2745,7 +3079,14 @@ function handleGlobalMove(e) {
                 readout.style.left = `${e.clientX + 16}px`;
                 readout.style.top = `${e.clientY + 16}px`;
             }
+            scheduleLp3dRebuild();
+            notifyStudioUi();
         }
+        return;
+    }
+
+    if (structureDraft) {
+        updateStructureDraft(mouseX, mouseY, e);
         return;
     }
 
@@ -2904,7 +3245,18 @@ function handleGlobalMove(e) {
 
         const el = document.getElementById(resizeTarget.id);
         updateCabStyle(el, resizeTarget);
-        el.querySelector('.size-label').innerText = `${Math.round(resizeTarget.currentW)}x${Math.round(resizeTarget.currentH)} cm (${cmToFeet(resizeTarget.currentW)}x${cmToFeet(resizeTarget.currentH)}尺)`;
+        el.querySelector('.size-label').innerText = cabinetSizeLabel(resizeTarget);
+        if (isCeilingBeamCab(resizeTarget) || isStructuralColumnCab(resizeTarget)) {
+            const readout = document.getElementById('ux-wall-drag-readout');
+            if (readout) {
+                readout.hidden = false;
+                readout.textContent = isCeilingBeamCab(resizeTarget)
+                    ? cabinetSizeLabel(resizeTarget)
+                    : `柱 ${Math.round(resizeTarget.currentW)}×${Math.round(resizeTarget.currentH)} cm`;
+                readout.style.left = `${e.clientX + 16}px`;
+                readout.style.top = `${e.clientY + 16}px`;
+            }
+        }
         if (checkCollision(resizeTarget, resizeTarget.id)) {
             el.classList.add('collision-warning');
         } else {
@@ -2916,22 +3268,37 @@ function handleGlobalMove(e) {
     // 3. 處理區域頂點拖曳 (Vertex Move)
     // --------------------------
     if (isDraggingVertex && draggedAreaId !== null && draggedVertexIndex !== null) {
+        if (vertexDragOrigin && !vertexDragOrigin.moved) {
+            if (Math.hypot(e.clientX - vertexDragOrigin.clientX, e.clientY - vertexDragOrigin.clientY) < CAB_DRAG_THRESHOLD_PX) return;
+            vertexDragOrigin.moved = true;
+            historyGesture.begin();
+        }
         const area = drawnAreas.find(a => a.id === draggedAreaId);
         if (area) {
-            const rect = canvas.getBoundingClientRect();
-            const safeScale = viewScale || 1.0;
-            const newX = (e.clientX - rect.left) / safeScale;
-            const newY = (e.clientY - rect.top) / safeScale;
-            area.points[draggedVertexIndex] = { x: newX, y: newY };
-            
-            // [新增] 如果是牆壁，拖曳頂點時必須即時重新計算外擴路徑
-            if (area.type === 'wall') {
-                const thickness = area.thickness || 15;
-                area.pathData = calculateWallPath(area.points, thickness);
-            }
-            
+            const snapped = snapDraggedWallVertex(mouseX, mouseY, area.points, draggedVertexIndex, wallSnapOptions(e));
+            const from = { x: area.points[draggedVertexIndex].x, y: area.points[draggedVertexIndex].y };
+            drawnAreas = propagateSharedWallPoints(drawnAreas, [{ from, to: snapped }]);
+            refreshWallPaths();
             renderAllDrawnAreas();
+            const live = drawnAreas.find((item) => item.id === draggedAreaId);
+            if (live) renderVertexHandles(live);
+            const readout = document.getElementById('ux-wall-drag-readout');
+            if (readout && live) {
+                const segs = wallSegments(live);
+                const near = segs.filter((seg) => seg.edgeIndex === draggedVertexIndex || seg.edgeIndex === (draggedVertexIndex - 1 + segs.length) % segs.length);
+                readout.hidden = false;
+                readout.textContent = near.map((seg) => `${seg.lengthCm} cm`).join(' · ') || `${Math.round(snapped.x)}, ${Math.round(snapped.y)}`;
+                readout.style.left = `${e.clientX + 16}px`;
+                readout.style.top = `${e.clientY + 16}px`;
+            }
+            scheduleLp3dRebuild();
+            notifyStudioUi();
         }
+        return;
+    }
+
+    if (!isDraggingCab && !isResizing && !isDrawing && !structureTool) {
+        updateWallHover(mouseX, mouseY);
     }
 
     // --------------------------
@@ -2949,7 +3316,12 @@ function handleGlobalMove(e) {
 
 function endDrag() {
     const wasDraggingBg = isDraggingBg;
-    if (isDraggingCab && dragMovedPastThreshold && studioSnapEnabled && currentDragCab && !dragGroupSnapshot) {
+    if (isDraggingCab && dragMovedPastThreshold && currentDragCab && isStructuralColumnCab(currentDragCab)) {
+        snapColumnToWallsAndCorners(currentDragCab);
+        renderAllCabinets();
+        selectCabinet(currentDragCab.id);
+    }
+    if (isDraggingCab && dragMovedPastThreshold && studioSnapEnabled && currentDragCab && !dragGroupSnapshot && !isStructuralColumnCab(currentDragCab)) {
         const rot = ((Number(currentDragCab.rotation) || 0) % 360 + 360) % 360;
         const nearAxis = [0, 90, 180, 270].some((axis) => Math.min(Math.abs(rot - axis), 360 - Math.abs(rot - axis)) <= 8);
         if (nearAxis) {
@@ -2963,8 +3335,19 @@ function endDrag() {
         selectCabinet(currentDragCab.id);
     }
     if (isDraggingCab && dragMovedPastThreshold) saveState();
-    if (isResizing) saveState();
+    if (isResizing && resizeTarget && isStructuralColumnCab(resizeTarget)) {
+        snapColumnToWallsAndCorners(resizeTarget);
+        renderAllCabinets();
+        selectCabinet(resizeTarget.id);
+    }
+    if (isResizing) {
+        const readout = document.getElementById('ux-wall-drag-readout');
+        if (readout) readout.hidden = true;
+        saveState();
+        scheduleLp3dRebuild();
+    }
     if (wasDraggingBg) saveState();
+    if (pendingWallPress) pendingWallPress = null;
     if (wallDrag) {
         wallDrag = null;
         const readout = document.getElementById('ux-wall-drag-readout');
@@ -2974,14 +3357,20 @@ function endDrag() {
         scheduleLp3dRebuild();
         notifyStudioUi();
     }
+    if (structureDraft) finishStructureDraft();
     if (isDraggingVertex) {
         const area = drawnAreas.find(a => a.id === draggedAreaId);
-        if (area) {
+        const readout = document.getElementById('ux-wall-drag-readout');
+        if (readout) readout.hidden = true;
+        if (area && vertexDragOrigin?.moved) {
             const calculatedArea = getPolygonCentroid(area.points).area;
             area.areaInPing = Math.ceil(Math.abs(calculatedArea) / 30000);
             updateQuotation();
             saveState();
+            scheduleLp3dRebuild();
+            notifyStudioUi();
         }
+        vertexDragOrigin = null;
     }
 
     if (isRotatingCab) saveState();
@@ -4838,6 +5227,10 @@ function startRotateDrag(e, cab) {
 
 function startCabDrag(e, cab) {
     if (e.button !== 0 || isBgEditMode || isDrawing) return;
+    if (structureTool) {
+        startStructureDraft(e);
+        return;
+    }
     if (e.target.closest('.rotate-handle') || e.target.closest('.resize-handle')) return;
     e.stopPropagation();
     if (spacePanHeld) {
@@ -5713,6 +6106,10 @@ function bindEventListeners() {
     // [v8.5 優化] 底圖拖曳邏輯重構：移至畫布層級監聽，解決點不到圖的問題
     // 原本綁定在 bg-layer，但 bg-layer 可能因圖片位移而跑掉或太小
     canvas.addEventListener('mousedown', (e) => {
+        if (structureTool && e.button === 0 && !isDrawing && !isBgEditMode) {
+            startStructureDraft(e);
+            return;
+        }
         if (isBgEditMode) {
             // 在底圖模式下，點擊畫布任何地方都可以拖曳底圖 (更直覺)
             e.preventDefault();
@@ -6543,12 +6940,14 @@ function fallbackOpeningItem(name) {
             depth: 40,
             unitPrice: 0,
             pricingType: 'none',
-            adjustable: 'none',
+            adjustable: 'both',
+            height: 280,
             defaultOpacity: 95,
             group: '其他工程',
             img: '',
         };
     }
+    if (name === '天花板大樑') return fallbackBeamItem();
     if (name === '大窗' || name === '窗') {
         return {
             name: '窗',
@@ -6839,44 +7238,53 @@ function clearStudioLayout() {
 
 async function importGlbFile(file, { replaceSelected = false } = {}) {
     if (!file) return;
-    const name = String(file.name || '匯入模型');
-    if (!/\.glb$/i.test(name) && file.type !== 'model/gltf-binary') {
-        showGlobalNotification('請選擇 .glb 檔案', 2200, 'warning');
+    let prepared;
+    try {
+        prepared = await prepareImportedModelFile(file);
+    } catch (err) {
+        showGlobalNotification(err?.message || '模型匯入失敗', 2600, 'warning');
         return;
     }
-    const buffer = await file.arrayBuffer();
-    if (buffer.byteLength > 8 * 1024 * 1024) {
-        showGlobalNotification('GLB 請小於 8 MB，以維持本機離線儲存', 2600, 'warning');
-        return;
-    }
-    const dataUrl = arrayBufferToDataUrl(buffer);
-    const bounds = readGlbBounds(buffer);
+    const selected = placedCabinets.find((c) => c.id === selectedCabId);
+    const bounds = replaceSelected && selected
+        ? {
+            width: Math.max(20, Math.round(selected.currentW || prepared.bounds.width)),
+            depth: Math.max(20, Math.round(selected.currentH || prepared.bounds.depth)),
+            height: Math.max(20, Math.round(getCabinetHeightCm(selected) || prepared.bounds.height)),
+        }
+        : realisticInteriorSize(prepared.bounds);
+    const payload = {
+        glbData: prepared.field === 'glbData' ? prepared.dataUrl : '',
+        colladaData: prepared.field === 'colladaData' ? prepared.dataUrl : '',
+        colladaZipData: prepared.field === 'colladaZipData' ? prepared.dataUrl : '',
+    };
     if (replaceSelected) {
-        const cab = placedCabinets.find((c) => c.id === selectedCabId);
-        if (!cab) {
+        if (!selected) {
             showGlobalNotification('請先選取要替換的物件', 2000, 'info');
             return;
         }
-        cab.glbData = dataUrl;
-        cab.data = { ...cab.data, glbData: dataUrl };
+        selected.glbData = payload.glbData;
+        selected.colladaData = payload.colladaData;
+        selected.colladaZipData = payload.colladaZipData;
+        selected.data = { ...selected.data, ...payload };
         renderAllCabinets();
         saveState();
         scheduleLp3dRebuild();
         notifyStudioUi();
-        showGlobalNotification('已替換為匯入的 GLB 模型', 1800, 'success');
+        showGlobalNotification('已替換為匯入的 3D 模型', 1800, 'success');
         return;
     }
     const item = {
-        name: name.replace(/\.glb$/i, '') || '匯入模型',
+        name: prepared.name || '匯入模型',
         group: '家具',
         width: bounds.width,
         depth: bounds.depth,
         height: bounds.height,
-        glbData: dataUrl,
+        ...payload,
         allowOverlap: false,
     };
     placeCatalogItemAtViewCenter(item);
-    showGlobalNotification('已匯入 GLB，可在右側調整寬深高與旋轉', 2200, 'success');
+    showGlobalNotification('已匯入模型，可在右側調整寬深高與旋轉', 2200, 'success');
 }
 
 function setSelectedCabinetStyle(style) {
@@ -7197,6 +7605,7 @@ window.onload = () => {
             selectedAreaId,
             drawing: isDrawing ? currentDrawingType : null,
             pendingOpening: pendingOpeningKind,
+            structureTool,
             viewScale,
             roomHeightCm,
             snapEnabled: studioSnapEnabled,
@@ -7221,10 +7630,12 @@ window.onload = () => {
         },
         cancelStudioTool: () => {
             pendingOpeningKind = null;
+            cancelStructureTool();
             if (isDrawing) cancelDrawing(true);
             lp3dViewer?.restoreOrbitInteraction?.();
             notifyStudioUi();
         },
+        beginStructureTool,
         applyWallLengthEdit,
         closeWallLengthEditor,
         rotateSelectedBy: (delta) => {
@@ -7328,7 +7739,30 @@ window.onload = () => {
             y: cab.y,
             w: cab.currentW,
             d: cab.currentH,
+            h: getCabinetHeightCm(cab),
+            curvedSoffit: !!(cab.curvedSoffit || cab.data?.curvedSoffit),
         })),
+        setSelectedBeamOptions: ({ flush, drop, curved, bottom } = {}) => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            if (!cab || !isCeilingBeamCab(cab)) return;
+            if (typeof curved === 'boolean') {
+                cab.data.curvedSoffit = curved;
+                cab.curvedSoffit = curved;
+            }
+            if (typeof flush === 'boolean') cab.data.beamFlush = flush;
+            if (Number.isFinite(drop)) cab.data.beamDrop = Math.max(0, drop);
+            if (Number.isFinite(bottom)) {
+                const height = getCabinetHeightCm(cab);
+                cab.data.beamFlush = false;
+                cab.data.beamDrop = Math.max(0, roomHeightCm - height - bottom);
+            }
+            if (cab.data.beamFlush !== false) cab.data.beamDrop = 0;
+            renderAllCabinets();
+            selectCabinet(cab.id);
+            saveState();
+            scheduleLp3dRebuild();
+            notifyStudioUi();
+        },
         setSnapEnabled: (on) => {
             studioSnapEnabled = !!on;
             notifyStudioUi();

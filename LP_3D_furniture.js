@@ -12,10 +12,11 @@ import {
     makeBrassMaterial,
     makePlasterMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=19';
-import { sanitizeFixtureDisplayName } from './LP_designpro.js?v=19';
+} from './LP_3D_materials.js?v=20';
+import { sanitizeFixtureDisplayName } from './LP_designpro.js?v=20';
+import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=20';
 
-/** @typedef {'wardrobe'|'tvCabinet'|'tv'|'kitchen'|'cooktop'|'bed'|'sofa'|'desk'|'toilet'|'basin'|'bathtub'|'shower'|'bathroom'|'fridge'|'washer'|'appliance'|'cabinet'|'door'|'window'|'wallSegment'|'rug'|'chair'|'light'|'switch'|'outlet'|'fan'|'stairs'|'column'|'plant'|'floorLamp'|'pendantLight'|'ceilingLight'|'trackLight'|'wallLight'|'wallAc'|'rangeHood'|'vanityDresser'|'mirror'|'wallArt'|'slatScreen'|'glassCabinet'|'roundTable'|'nestedTable'|'stackedWasher'|'officeChair'|'bench'|'ottoman'|'dishwasher'|'oven'|'microwave'|'waterDispenser'|'dehumidifier'|'robotVac'|'dryer'|'towelRack'|'laundrySink'|'coatRack'|'monitor'|'wallTv'|'wallCabinet'|'bookshelf'|'shoeCabinet'|'benchCabinet'|'dresser'|'nightstand'|'tvFeatureWall'|'floatingTvConsole'|'floatingShoe'|'mirrorSideboard'|'glassScreen'|'frostedSlider'|'stoneCoffee'|'boxLight'|'partition'} FixtureDisplayCategory */
+/** @typedef {'wardrobe'|'tvCabinet'|'tv'|'kitchen'|'cooktop'|'bed'|'sofa'|'desk'|'toilet'|'basin'|'bathtub'|'shower'|'bathroom'|'fridge'|'washer'|'appliance'|'cabinet'|'door'|'window'|'wallSegment'|'rug'|'chair'|'light'|'switch'|'outlet'|'fan'|'stairs'|'column'|'plant'|'floorLamp'|'pendantLight'|'ceilingLight'|'trackLight'|'wallLight'|'wallAc'|'rangeHood'|'vanityDresser'|'mirror'|'wallArt'|'slatScreen'|'glassCabinet'|'roundTable'|'nestedTable'|'stackedWasher'|'officeChair'|'bench'|'ottoman'|'dishwasher'|'oven'|'microwave'|'waterDispenser'|'dehumidifier'|'robotVac'|'dryer'|'towelRack'|'laundrySink'|'coatRack'|'monitor'|'wallTv'|'wallCabinet'|'bookshelf'|'shoeCabinet'|'benchCabinet'|'dresser'|'nightstand'|'tvFeatureWall'|'floatingTvConsole'|'floatingShoe'|'mirrorSideboard'|'glassScreen'|'frostedSlider'|'stoneCoffee'|'boxLight'|'partition'|'curvedCorner'|'curvedAccent'|'archway'|'curvedColumn'|'curvedHalfWall'|'ceilingBeam'} FixtureDisplayCategory */
 
 export const LP_3D_CATEGORY_COLORS = {
     wardrobe: 0x7c3aed,
@@ -46,6 +47,7 @@ export const LP_3D_CATEGORY_COLORS = {
     fan: 0xd6d3d1,
     stairs: 0xa8a29e,
     column: 0xd6d3d1,
+    ceilingBeam: 0xe8e2d6,
     plant: 0x4d7c0f,
     floorLamp: 0xf59e0b,
     pendantLight: 0xfbbf24,
@@ -91,6 +93,11 @@ export const LP_3D_CATEGORY_COLORS = {
     frostedSlider: 0x64748b,
     stoneCoffee: 0xe7e5e4,
     boxLight: 0x1f2937,
+    curvedCorner: 0xe7e0d4,
+    curvedAccent: 0xe8dfd2,
+    archway: 0xf3efe8,
+    curvedColumn: 0xd7c4a4,
+    curvedHalfWall: 0xe4ddd2,
 };
 
 /**
@@ -105,6 +112,12 @@ export function resolveFixtureDisplayCategory(cab, kind) {
     const name = String(cab?.data?.name || '');
     const group = String(cab?.data?.group || '');
     const hay = `${name} ${group}`;
+    if (/圓弧轉角牆/.test(hay)) return 'curvedCorner';
+    if (/弧形造型牆|圓弧電視背牆/.test(hay)) return 'curvedAccent';
+    if (/圓弧拱門|拱形門洞/.test(hay)) return 'archway';
+    if (/弧形包柱|圓弧格柵柱/.test(hay)) return 'curvedColumn';
+    if (/弧形半高隔間/.test(hay)) return 'curvedHalfWall';
+    if (/天花板大樑|天花板樑|包樑/.test(hay)) return 'ceilingBeam';
     if (/大理石紋電視牆|圓弧導角|清水模電視牆|樂土|木格柵造型牆|電視牆/.test(hay) && !/電視櫃/.test(hay)) return 'tvFeatureWall';
     if (/懸浮電視櫃/.test(hay)) return 'floatingTvConsole';
     if (/感應燈鞋櫃|懸空感應/.test(hay)) return 'floatingShoe';
@@ -254,6 +267,7 @@ export function resolveFixtureDisplayHeightCm(category, cab, defaultCabinetH) {
         case 'fan': return 28;
         case 'stairs': return 260;
         case 'column': return 280;
+        case 'ceilingBeam': return 45;
         case 'tvFeatureWall': return 240;
         case 'floatingTvConsole': return 42;
         case 'floatingShoe': return 78;
@@ -263,6 +277,11 @@ export function resolveFixtureDisplayHeightCm(category, cab, defaultCabinetH) {
         case 'stoneCoffee': return 40;
         case 'boxLight': return 8;
         case 'partition': return 240;
+        case 'curvedCorner': return 280;
+        case 'curvedAccent': return 260;
+        case 'archway': return 240;
+        case 'curvedColumn': return 280;
+        case 'curvedHalfWall': return 110;
         default: return defaultCabinetH;
     }
 }
@@ -279,6 +298,10 @@ const WALL_MOUNT = new Set(['wallAc', 'rangeHood', 'wallArt', 'wallTv', 'wallLig
 export function resolveFixtureMountBaseCm(category, cab, heightCm, wallHeightCm) {
     const name = String(cab?.data?.name || '');
     const wallH = wallHeightCm > 0 ? wallHeightCm : 280;
+    if (category === 'ceilingBeam') {
+        const drop = cab?.data?.beamFlush === false ? Math.max(0, Number(cab?.data?.beamDrop) || 0) : 0;
+        return Math.max(0, wallH - heightCm - drop);
+    }
     if (CEILING_MOUNT.has(category)) return Math.max(0, wallH - heightCm - 2);
     if (category === 'wallAc') return 210;
     if (category === 'rangeHood') return 160;
@@ -731,7 +754,7 @@ export function attachDoorWindowPlanMarker(THREE, group, fix) {
  */
 export function buildFixtureMeshGroup(THREE, fix) {
     const group = buildFixtureModelGroup(THREE, fix);
-    attachFurnitureContactShadow(THREE, group, fix);
+    if (fix?.displayCategory !== 'ceilingBeam') attachFurnitureContactShadow(THREE, group, fix);
     return group;
 }
 
@@ -841,6 +864,14 @@ function buildFixtureModelGroup(THREE, fix) {
             addBoxAt(group, THREE, 8, h - 8, 1.1, sheer, w / 2 - 8, base + 4, frameD * 0.42);
         }
         addBox(group, THREE, w + 2, floorWindow ? 1.6 : 2.8, Math.min(d * 0.9, frameD + 1.2), frameEdge, base - 1.2);
+        return group;
+    }
+
+    if (isCurvedWallName(itemName) || cat === 'curvedCorner' || cat === 'curvedAccent' || cat === 'archway' || cat === 'curvedColumn' || cat === 'curvedHalfWall') {
+        const curved = buildCurvedWallGroup(THREE, { ...fix, name: itemName });
+        while (curved.children.length) group.add(curved.children[0]);
+        group.userData.lp3dModelKind = cat;
+        group.userData.lp3dArchway = cat === 'archway';
         return group;
     }
 
@@ -1523,6 +1554,42 @@ function buildFixtureModelGroup(THREE, fix) {
         addBox(group, THREE, w + 4, 6, d + 4, makePbrMaterial(THREE, { color: 0xd6d3d1, roughness: 0.7 }), base);
         addBox(group, THREE, w + 4, 6, d + 4, makePbrMaterial(THREE, { color: 0xd6d3d1, roughness: 0.7 }), base + h - 6);
         group.userData.lp3dModelKind = 'column';
+        group.userData.lp3dStructuralColumn = true;
+        return group;
+    }
+
+    if (cat === 'ceilingBeam') {
+        const plaster = makePlasterMaterial(THREE, 0xd9d0c3);
+        const concrete = makePbrMaterial(THREE, { color: 0xd9d3c7, roughness: 0.78, metalness: 0.02 });
+        const mat = /混凝土|清水/.test(itemName) ? concrete : plaster;
+        if (fix.curvedSoffit) {
+            const radius = Math.min(w, d, h) * 0.28;
+            const body = addBox(group, THREE, w, Math.max(8, h - radius), d, mat, base + radius);
+            body.userData.lp3dCabinetBody = true;
+            const alongX = w >= d;
+            const cylLen = alongX ? w : d;
+            const cyl = enableShadow(new THREE.Mesh(
+                new THREE.CylinderGeometry(radius, radius, cylLen, 18, 1, false, 0, Math.PI),
+                mat,
+            ));
+            cyl.rotation.z = alongX ? Math.PI / 2 : 0;
+            cyl.rotation.x = alongX ? 0 : Math.PI / 2;
+            cyl.position.set(0, base + radius, 0);
+            group.add(cyl);
+            const left = enableShadow(new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, cylLen, 12), mat));
+            left.rotation.z = alongX ? Math.PI / 2 : 0;
+            left.rotation.x = alongX ? 0 : Math.PI / 2;
+            left.position.set(alongX ? 0 : -(d / 2 - radius), base + radius, alongX ? -(d / 2 - radius) : 0);
+            group.add(left);
+            const right = left.clone();
+            right.position.set(alongX ? 0 : (d / 2 - radius), base + radius, alongX ? (d / 2 - radius) : 0);
+            group.add(right);
+        } else {
+            const beam = addBox(group, THREE, w, h, d, mat, base);
+            beam.userData.lp3dCabinetBody = true;
+        }
+        group.userData.lp3dModelKind = 'ceilingBeam';
+        group.userData.lp3dCeilingBeam = true;
         return group;
     }
 

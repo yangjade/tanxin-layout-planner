@@ -699,47 +699,152 @@ function makeFloorPbr(THREE, kind, opts) {
     });
 }
 
+const PHOTO_FLOOR_SPECS = {
+    oak: { key: 'oak', tileCm: 152, roughness: 0.78, normalScale: 0.55 },
+    herringbone: { key: 'herringbone', tileCm: 340, roughness: 0.76, normalScale: 0.5 },
+    walnut: { key: 'walnut', tileCm: 168, roughness: 0.74, normalScale: 0.55 },
+    gray: { key: 'microcement', tileCm: 240, roughness: 0.84, normalScale: 0.42 },
+    microcement: { key: 'microcement', tileCm: 240, roughness: 0.84, normalScale: 0.42 },
+    marble: { key: 'stone', tileCm: 240, roughness: 0.72, normalScale: 0.38 },
+    tile: { key: 'stone', tileCm: 240, roughness: 0.72, normalScale: 0.38 },
+};
+
+const photoFloorLoads = new Map();
+let floorPhotoReady = Promise.resolve();
+
+function canLoadPhotoFloors() {
+    return typeof document !== 'undefined'
+        && typeof Image !== 'undefined'
+        && !(typeof navigator !== 'undefined' && /jsdom/i.test(String(navigator.userAgent || '')));
+}
+
+function configureFloorTexture(THREE, tex, tileCm, colorSpace) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1 / tileCm, 1 / tileCm);
+    tex.anisotropy = floorTextureAnisotropy;
+    tex.colorSpace = colorSpace;
+    tex.userData = tex.userData || {};
+    tex.userData.lpFloorTexture = true;
+    tex.needsUpdate = true;
+    return tex;
+}
+
+function loadPhotoTexture(THREE, url, tileCm, colorSpace) {
+    return new Promise((resolve, reject) => {
+        const loader = new THREE.TextureLoader();
+        loader.load(
+            url,
+            (tex) => resolve(configureFloorTexture(THREE, tex, tileCm, colorSpace)),
+            undefined,
+            reject,
+        );
+    });
+}
+
+function ensurePhotoFloorMaps(THREE, finish) {
+    const spec = PHOTO_FLOOR_SPECS[finish] || PHOTO_FLOOR_SPECS.oak;
+    if (!THREE || !canLoadPhotoFloors()) return Promise.resolve(null);
+    if (photoFloorLoads.has(spec.key)) return photoFloorLoads.get(spec.key);
+    const linear = THREE.NoColorSpace || THREE.LinearSRGBColorSpace || '';
+    const base = `./images/floors/${spec.key}`;
+    const job = Promise.all([
+        loadPhotoTexture(THREE, `${base}_diff.jpg`, spec.tileCm, THREE.SRGBColorSpace),
+        loadPhotoTexture(THREE, `${base}_nor_gl.jpg`, spec.tileCm, linear),
+        loadPhotoTexture(THREE, `${base}_rough.jpg`, spec.tileCm, linear),
+    ]).then(([map, normalMap, roughnessMap]) => {
+        const maps = { map, normalMap, roughnessMap, spec };
+        textureCache.set(`photo-floor:${spec.key}`, maps);
+        return maps;
+    }).catch((err) => {
+        console.warn('[LP] 地板實拍貼圖載入失敗', spec.key, err);
+        return null;
+    });
+    photoFloorLoads.set(spec.key, job);
+    floorPhotoReady = Promise.all([...photoFloorLoads.values()]).then(() => undefined);
+    return job;
+}
+
+export function waitForFloorPhotoMaps() {
+    if (canLoadPhotoFloors()) {
+        // Kick the default oak maps even if no material has been built yet.
+        return floorPhotoReady;
+    }
+    return Promise.resolve();
+}
+
+export function preloadFloorPhotoMaps(THREE) {
+    if (!THREE || !canLoadPhotoFloors()) return Promise.resolve();
+    const jobs = ['oak', 'herringbone', 'walnut', 'gray', 'marble'].map((finish) => ensurePhotoFloorMaps(THREE, finish));
+    floorPhotoReady = Promise.all(jobs).then(() => undefined);
+    return floorPhotoReady;
+}
+
+function applyPhotoMaps(mat, maps) {
+    if (!mat || !maps) return;
+    mat.map = maps.map;
+    mat.normalMap = maps.normalMap;
+    mat.roughnessMap = maps.roughnessMap;
+    mat.color = mat.color || null;
+    if (mat.color) mat.color.set(0xffffff);
+    mat.needsUpdate = true;
+}
+
 export function makeFloorMaterial(THREE, finish = 'oak') {
+    const spec = PHOTO_FLOOR_SPECS[finish] || PHOTO_FLOOR_SPECS.oak;
+    let mat;
     if (finish === 'tile') {
-        return makeFloorPbr(THREE, 'tile', {
-            roughness: 0.42,
-            envMapIntensity: 0.3,
+        mat = makeFloorPbr(THREE, 'tile', {
+            roughness: spec.roughness,
+            envMapIntensity: 0.18,
             normalScale: 0.16,
         });
-    }
-    if (finish === 'gray' || finish === 'microcement') {
-        return makeFloorPbr(THREE, 'microcement', {
-            roughness: 0.86,
-            envMapIntensity: 0.22,
+    } else if (finish === 'gray' || finish === 'microcement') {
+        mat = makeFloorPbr(THREE, 'microcement', {
+            roughness: spec.roughness,
+            envMapIntensity: 0.16,
             normalScale: 0.12,
         });
-    }
-    if (finish === 'marble') {
-        return makeFloorPbr(THREE, 'marble', {
-            roughness: 0.3,
-            envMapIntensity: 0.34,
+    } else if (finish === 'marble') {
+        mat = makeFloorPbr(THREE, 'marble', {
+            roughness: spec.roughness,
+            envMapIntensity: 0.18,
             normalScale: 0.12,
         });
-    }
-    if (finish === 'herringbone') {
-        return makeFloorPbr(THREE, 'herringbone', {
-            roughness: 0.76,
-            envMapIntensity: 0.28,
+    } else if (finish === 'herringbone') {
+        mat = makeFloorPbr(THREE, 'herringbone', {
+            roughness: spec.roughness,
+            envMapIntensity: 0.2,
+            normalScale: 0.15,
+        });
+    } else if (finish === 'walnut') {
+        mat = makeFloorPbr(THREE, 'walnutWide', {
+            roughness: spec.roughness,
+            envMapIntensity: 0.2,
+            normalScale: 0.15,
+        });
+    } else {
+        mat = makeFloorPbr(THREE, 'oakWide', {
+            roughness: spec.roughness,
+            envMapIntensity: 0.2,
             normalScale: 0.15,
         });
     }
-    if (finish === 'walnut') {
-        return makeFloorPbr(THREE, 'walnutWide', {
-            roughness: 0.75,
-            envMapIntensity: 0.28,
-            normalScale: 0.15,
+    mat.roughness = spec.roughness;
+    mat.metalness = 0;
+    mat.envMapIntensity = Math.min(mat.envMapIntensity ?? 0.2, 0.22);
+    const cached = textureCache.get(`photo-floor:${spec.key}`);
+    if (cached?.map) {
+        applyPhotoMaps(mat, cached);
+        mat.normalScale?.set?.(spec.normalScale, spec.normalScale);
+    } else if (canLoadPhotoFloors()) {
+        ensurePhotoFloorMaps(THREE, finish).then((maps) => {
+            if (!maps) return;
+            applyPhotoMaps(mat, maps);
+            mat.normalScale?.set?.(spec.normalScale, spec.normalScale);
         });
     }
-    return makeFloorPbr(THREE, 'oakWide', {
-        roughness: 0.78,
-        envMapIntensity: 0.28,
-        normalScale: 0.15,
-    });
+    return mat;
 }
 
 export function makeMarbleMaterial(THREE) {
@@ -806,7 +911,16 @@ export function makeBrassMaterial(THREE) {
 
 export function disposeProceduralTextures() {
     for (const tex of textureCache.values()) {
-        try { tex.dispose(); } catch { /* ignore */ }
+        try {
+            if (tex?.map) {
+                tex.map.dispose?.();
+                tex.normalMap?.dispose?.();
+                tex.roughnessMap?.dispose?.();
+            } else {
+                tex.dispose?.();
+            }
+        } catch { /* ignore */ }
     }
     textureCache.clear();
+    photoFloorLoads.clear();
 }

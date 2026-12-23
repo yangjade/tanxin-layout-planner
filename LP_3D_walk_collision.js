@@ -2,7 +2,7 @@
  * 室內漫遊 XZ 碰撞（無 Three.js，可單元測試）
  */
 
-import { openingAssociatesWithWall } from './LP_3D_scene.js?v=19';
+import { openingAssociatesWithWall } from './LP_3D_scene.js?v=20';
 
 export const WALK_BODY_RADIUS_CM = 20;
 /** 標準門寬（≥60cm）時使用的身體半徑；更窄的門會縮小（見 resolveWalkBodyRadiusCm） */
@@ -192,6 +192,25 @@ function estimateWallThicknessCm(wall) {
 /**
  * @param {{ widthCm?: number, depthCm?: number, centerX: number, centerZ: number, rotationDeg?: number }} f
  */
+export function archwayPierObbs(f) {
+    const w = f.widthCm || 140;
+    const d = f.depthCm || 18;
+    const pier = Math.max(10, w * 0.19);
+    const rad = ((f.rotationDeg || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const offset = w / 2 - pier / 2;
+    return [-offset, offset].map((lx) => ({
+        cx: f.centerX + lx * cos,
+        cz: f.centerZ + lx * sin,
+        halfW: pier / 2,
+        halfD: Math.max(d, 8) / 2,
+        cos,
+        sin,
+        archwayPier: true,
+    }));
+}
+
 export function fixtureToObb(f) {
     const w = f.widthCm || 0;
     const d = f.depthCm || 0;
@@ -284,6 +303,13 @@ export function buildWalkCollision(descriptor) {
     const obbs = [];
     for (const f of descriptor.fixtures || []) {
         if (f.kind === 'cabinet' || f.kind === 'wallSegment') {
+            if (/圓弧拱門|拱形門洞/.test(String(f.name || f.label || ''))) {
+                obbs.push(...archwayPierObbs(f));
+                continue;
+            }
+            if (/天花板大樑|天花板樑/.test(String(f.name || f.label || '')) || f.displayCategory === 'ceilingBeam') {
+                continue;
+            }
             const obb = fixtureToObb(f);
             if (f.kind === 'cabinet') {
                 const w = f.widthCm || 0;
