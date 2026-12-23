@@ -65,14 +65,11 @@ body.lp-studio.ux-left-collapsed #toolbox-window {
     display: none !important;
 }
 
+body.lp-studio #right-rail,
 body.lp-studio.ux-inspector-collapsed #right-rail {
-    width: 0 !important;
-    padding: 0 !important;
+    width: var(--ux-right) !important;
+    padding: 10px !important;
     overflow: hidden !important;
-}
-
-body.lp-studio.ux-inspector-collapsed #lp-3d-overlay {
-    right: 0;
 }
 
 body.lp-studio.ux-left-collapsed #lp-3d-overlay,
@@ -80,24 +77,9 @@ body.lp-studio.ux-drawer-collapsed #lp-3d-overlay {
     left: var(--ux-rail);
 }
 
-body.lp-studio.ux-inspector-collapsed.lp-split-mode #lp-3d-overlay {
-    left: calc(var(--ux-left) + (100vw - var(--ux-left)) / 2);
-}
-
 body.lp-studio.ux-left-collapsed.lp-split-mode #lp-3d-overlay,
 body.lp-studio.ux-drawer-collapsed.lp-split-mode #lp-3d-overlay {
     left: calc(var(--ux-rail) + (100vw - var(--ux-rail) - var(--ux-right)) / 2);
-}
-
-body.lp-studio.ux-left-collapsed.ux-inspector-collapsed.lp-split-mode #lp-3d-overlay,
-body.lp-studio.ux-drawer-collapsed.ux-inspector-collapsed.lp-split-mode #lp-3d-overlay {
-    left: calc(var(--ux-rail) + (100vw - var(--ux-rail)) / 2);
-}
-
-body.lp-studio.ux-inspector-collapsed.lp-split-mode #canvas-wrapper {
-    flex-basis: calc((100vw - var(--ux-left)) / 2);
-    width: calc((100vw - var(--ux-left)) / 2);
-    max-width: calc((100vw - var(--ux-left)) / 2);
 }
 
 body.lp-studio.ux-left-collapsed.lp-split-mode #canvas-wrapper,
@@ -105,13 +87,6 @@ body.lp-studio.ux-drawer-collapsed.lp-split-mode #canvas-wrapper {
     flex-basis: calc((100vw - var(--ux-rail) - var(--ux-right)) / 2);
     width: calc((100vw - var(--ux-rail) - var(--ux-right)) / 2);
     max-width: calc((100vw - var(--ux-rail) - var(--ux-right)) / 2);
-}
-
-body.lp-studio.ux-left-collapsed.ux-inspector-collapsed.lp-split-mode #canvas-wrapper,
-body.lp-studio.ux-drawer-collapsed.ux-inspector-collapsed.lp-split-mode #canvas-wrapper {
-    flex-basis: calc((100vw - var(--ux-rail)) / 2);
-    width: calc((100vw - var(--ux-rail)) / 2);
-    max-width: calc((100vw - var(--ux-rail)) / 2);
 }
 
 body.lp-studio #toolbox-window,
@@ -233,12 +208,6 @@ body.lp-studio.lp-split-mode #canvas-wrapper {
     margin-right: auto;
     visibility: visible !important;
     pointer-events: auto !important;
-}
-
-body.lp-studio.ux-inspector-collapsed.lp-split-mode #canvas-wrapper {
-    flex-basis: calc((100vw - var(--ux-left)) / 2);
-    width: calc((100vw - var(--ux-left)) / 2);
-    max-width: calc((100vw - var(--ux-left)) / 2);
 }
 
 body.lp-studio.lp-split-mode #design-canvas {

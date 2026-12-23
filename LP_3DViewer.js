@@ -5,7 +5,7 @@ import { EffectComposer } from './vendor/three/examples/jsm/postprocessing/Effec
 import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from './vendor/three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
-import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=17';
+import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=18';
 import { Brush, Evaluator, SUBTRACTION } from './vendor/three-bvh-csg/index.module.js';
 import {
     buildLayout3DDescriptor,
@@ -21,35 +21,35 @@ import {
     boundsXZDelta,
     computeWalkRoomPreviewPose,
     expandFloorRingToInnerFace,
-} from './LP_3D_scene.js?v=17';
+} from './LP_3D_scene.js?v=18';
 import {
     buildFixtureMeshGroup,
     attachDoorWindowPlanMarker,
     createLabelSprite,
     LP_3D_CATEGORY_COLORS,
-} from './LP_3D_furniture.js?v=17';
+} from './LP_3D_furniture.js?v=18';
 import {
     makePlasterMaterial,
     makeFloorMaterial,
     makePbrMaterial,
     makeWoodMaterial,
     applyFloorTextureAnisotropy,
-} from './LP_3D_materials.js?v=17';
+} from './LP_3D_materials.js?v=18';
 import {
     LP_3D_PIXEL_SAMPLE_RGB,
     colorDistanceRgb,
     isBgLikeRgb,
     isWallLikeRgb,
-} from './LP_3D_pixel_rgb.js?v=17';
-import { createWalkController } from './LP_3D_walk.js?v=17';
-import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=17';
+} from './LP_3D_pixel_rgb.js?v=18';
+import { createWalkController } from './LP_3D_walk.js?v=18';
+import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=18';
 import {
     ORBIT_CAMERA_PRESETS,
     computeOrbitPresetCamera,
     renderSceneToPngBlob,
     downloadBlobAsFile,
     formatLayout3DPngFilename,
-} from './LP_3D_snapshot.js?v=17';
+} from './LP_3D_snapshot.js?v=18';
 import {
     createWalkCollisionCache,
     resolveWalkBodyRadiusCm,
@@ -57,7 +57,7 @@ import {
     resolveOpeningCutterCenterOnWall,
     partitionSegmentToObb,
     partitionRotationY,
-} from './LP_3D_walk_collision.js?v=17';
+} from './LP_3D_walk_collision.js?v=18';
 import {
     lightingPresetById,
     sanitizeFixtureDisplayName,
@@ -67,7 +67,7 @@ import {
     cutawaySignature,
     shouldRefreshCutawayMaterials,
     shouldRecompileCutawayMaterials,
-} from './LP_designpro.js?v=17';
+} from './LP_designpro.js?v=18';
 
 /** ExtrudeGeometry 旋轉後 shape.y 對應 world -Z，與 fixture 的 centerZ 一致 */
 function shapePointXZ(p) {
@@ -1019,7 +1019,7 @@ export function createLayoutPlanner3DViewer(options) {
         if (!fixtureDrag || !renderer || !camera) return;
         const dx = event.clientX - fixtureDrag.startX;
         const dy = event.clientY - fixtureDrag.startY;
-        if (!fixtureDrag.moved && Math.hypot(dx, dy) < 4) return;
+        if (!fixtureDrag.moved && Math.hypot(dx, dy) < 5) return;
         fixtureDrag.moved = true;
         if (!fixtureDrag.started && typeof window !== 'undefined') {
             fixtureDrag.started = true;
@@ -1339,7 +1339,7 @@ export function createLayoutPlanner3DViewer(options) {
             if (rebuildCount <= 1) resetOrbitCamera(desc);
             applyOrbitWallPresentation();
         } else {
-            resetWalkCamera(desc);
+            if (rebuildCount <= 1) resetWalkCamera(desc);
             restoreSolidWallsForWalk();
         }
         topDownPresentationAppliedSeq = topDownPresentationSeq;
@@ -2324,6 +2324,15 @@ export function createLayoutPlanner3DViewer(options) {
         setSelectedFixtureId(id) {
             selectedFixtureId = id || null;
             applySelectionHighlight();
+        },
+        setFixtureCanvasPose(id, x, y) {
+            const group = fixtureGroups.current.get(id);
+            if (!group || !lastDesc) return;
+            const w = group.userData.lp3dFootW || 0;
+            const d = group.userData.lp3dFootD || 0;
+            const half = (lastDesc.workspaceSize || 2000) / 2;
+            group.position.x = x + w / 2 - half;
+            group.position.z = y + d / 2 - half;
         },
         getCameraPose() {
             if (!camera) return null;

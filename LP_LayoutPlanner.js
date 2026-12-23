@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=17';
+} from './LP_core.js?v=18';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=17';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=17';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=17';
+} from './LP_3D_furniture.js?v=18';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=18';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=18';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -44,20 +44,20 @@ import {
     syncMatchingAreaPoints,
     dimensionLabelPoint,
     wallSnapOptions,
-} from './LP_room_layout.js?v=17';
+} from './LP_room_layout.js?v=18';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=17';
+} from './LP_quotation_budgetweb_export.js?v=18';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=17';
+} from './LP_glbLoader.js?v=18';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=17';
+} from './LP_cabinet_style.js?v=18';
 import {
     lightingPresetById,
     seedComboById,
@@ -75,13 +75,13 @@ import {
     WALL_FINISHES,
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
-} from './LP_designpro.js?v=17';
+} from './LP_designpro.js?v=18';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=17';
+} from './LP_tanxin_quote.js?v=18';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -109,6 +109,9 @@ let currentDragCab = null;
 let dragOffset = { x: 0, y: 0 };
 let startPos = { x: 0, y: 0 };
 let dragStartMouse = { x: 0, y: 0 }; // [v9.13 新增] 記錄拖曳開始時的滑鼠位置
+let dragStartClient = { x: 0, y: 0 };
+let dragMovedPastThreshold = false;
+const CAB_DRAG_THRESHOLD_PX = 5;
 // [v8.12 修復] 明確宣告 canvas 變數，避免依賴隱式全域變數導致的潛在錯誤
 const canvas = document.getElementById('design-canvas');
 let studioPanState = null;
@@ -140,8 +143,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=17&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=17';
+        ? `./LP_3DViewer.js?v=18&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=18';
 }
 
 async function ensureLp3dViewer() {
@@ -572,8 +575,7 @@ async function maybeLoadStudioDemoOnFirstOpen() {
         if (json) {
             const data = JSON.parse(json);
             const now = Date.now();
-            if (data && now - data.timestamp <= 24 * 60 * 60 * 1000
-                && ((data.placedCabinets && data.placedCabinets.length) || (data.drawnAreas && data.drawnAreas.length))) {
+            if (data && now - data.timestamp <= 24 * 60 * 60 * 1000) {
                 loadLayoutFromData(data, { successMessage: false });
                 return;
             }
@@ -935,6 +937,7 @@ function addCabinet(data, x, y) {
     updateQuotation();
     saveState(); // [修正] 新增元件後保存狀態
     renderLayerVisibilityPanel();
+    scheduleLp3dRebuild();
 }
 
 function getAreaLayerGroup(area) {
@@ -1785,7 +1788,7 @@ function handleGlobalClick(e) {
     }
 
     // [修正] 增加對 annotation-layer 的檢查
-    if (!e.target.closest('.placed-cabinet') && !e.target.closest('#annotation-layer') && !e.target.closest('.floating-window') && !e.target.closest('.modal') && !e.target.closest('#minimized-bar') && !e.target.closest('#canvas-header') && !e.target.closest('#ux-topbar') && !e.target.closest('#ux-quick-actions') && !e.target.closest('#ux-camera-bar') && !e.target.closest('#ux-more-menu') && !e.target.closest('#lp-3d-overlay')) {
+    if (!e.target.closest('.placed-cabinet') && !e.target.closest('#annotation-layer') && !e.target.closest('.floating-window') && !e.target.closest('.modal') && !e.target.closest('#minimized-bar') && !e.target.closest('#canvas-header') && !e.target.closest('#ux-topbar') && !e.target.closest('#ux-quick-actions') && !e.target.closest('#ux-camera-bar') && !e.target.closest('#ux-more-menu') && !e.target.closest('#lp-3d-overlay') && !e.target.closest('#left-rail') && !e.target.closest('#right-rail') && !e.target.closest('#ux-status-bar') && !e.target.closest('#ux-icon-rail')) {
         deselectAll();
         deselectAllAnnotations(); // [新增]
     }
@@ -2761,6 +2764,10 @@ function handleGlobalMove(e) {
     // 1. 處理元件拖曳 (Move)
     // --------------------------
     if (isDraggingCab && currentDragCab) {
+        if (!dragMovedPastThreshold) {
+            if (Math.hypot(e.clientX - dragStartClient.x, e.clientY - dragStartClient.y) < CAB_DRAG_THRESHOLD_PX) return;
+            dragMovedPastThreshold = true;
+        }
         const deltaX = mouseX - dragStartMouse.x;
         const deltaY = mouseY - dragStartMouse.y;
         const dragUnits = dragGroupSnapshot || [{ cab: currentDragCab, startX: startPos.x, startY: startPos.y }];
@@ -2934,7 +2941,7 @@ function handleGlobalMove(e) {
 
 function endDrag() {
     const wasDraggingBg = isDraggingBg;
-    if (isDraggingCab && studioSnapEnabled && currentDragCab && !dragGroupSnapshot) {
+    if (isDraggingCab && dragMovedPastThreshold && studioSnapEnabled && currentDragCab && !dragGroupSnapshot) {
         const rot = ((Number(currentDragCab.rotation) || 0) % 360 + 360) % 360;
         const nearAxis = [0, 90, 180, 270].some((axis) => Math.min(Math.abs(rot - axis), 360 - Math.abs(rot - axis)) <= 8);
         if (nearAxis) {
@@ -2947,7 +2954,7 @@ function endDrag() {
         renderAllCabinets();
         selectCabinet(currentDragCab.id);
     }
-    if (isDraggingCab) saveState();
+    if (isDraggingCab && dragMovedPastThreshold) saveState();
     if (isResizing) saveState();
     if (wasDraggingBg) saveState();
     if (wallDrag) {
@@ -4861,6 +4868,8 @@ function startCabDrag(e, cab) {
     dragOffset = { x: canvasX - cab.x, y: canvasY - cab.y };
     startPos = { x: cab.x, y: cab.y };
     dragStartMouse = { x: canvasX, y: canvasY }; // [v9.13] 記錄起始滑鼠位置
+    dragStartClient = { x: e.clientX, y: e.clientY };
+    dragMovedPastThreshold = false;
     const dragMembers = getSelectedCabinetObjects();
     const dragList = dragMembers.some((c) => c.id === cab.id) ? dragMembers : getLayoutGroupMembers(cab);
     dragGroupSnapshot = dragList.map((c) => ({ cab: c, startX: c.x, startY: c.y }));
@@ -5068,8 +5077,16 @@ function handleCaiQtyChange() {
 }
 
 // [您的要求] 新增復原/重做相關函式
+let autosaveTimer = null;
+function scheduleAutosave() {
+    if (isLayoutPlannerUrlPreview()) return;
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => autoSave(true), 250);
+}
+
 function saveState() {
     historyGesture.requestSave();
+    scheduleAutosave();
 }
 
 /**
@@ -6789,6 +6806,7 @@ function clearStudioLayout() {
     renderAllAnnotations();
     updateQuotation();
     saveState();
+    autoSave(true);
     scheduleLp3dRebuild();
     showGlobalNotification('已清空，可以重新規劃', 1800, 'info');
 }
@@ -7017,6 +7035,7 @@ function bindStudio3dMove() {
         }
         const el = document.getElementById(cab.id);
         if (el) updateCabStyle(el, cab);
+        lp3dViewer?.setFixtureCanvasPose?.(cab.id, cab.x, cab.y);
     });
 }
 

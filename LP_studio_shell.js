@@ -8,15 +8,15 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=17';
-import { openPhotorealStudio } from './LP_photoreal.js?v=17';
+} from './LP_studio_ui.js?v=18';
+import { openPhotorealStudio } from './LP_photoreal.js?v=18';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
     furnitureCategoryForItem,
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
-} from './LP_designpro.js?v=17';
+} from './LP_designpro.js?v=18';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -126,16 +126,9 @@ function syncToolButtons() {
 }
 
 function syncInspectorChrome() {
-    const state = studio()?.getUiState?.() || {};
-    const collapsed = shouldCollapseInspector(state, inspectorPinned);
-    const changed = document.body.classList.contains('ux-inspector-collapsed') !== collapsed;
-    document.body.classList.toggle('ux-inspector-collapsed', collapsed);
+    document.body.classList.remove('ux-inspector-collapsed');
     const chip = document.getElementById('ux-inspector-chip');
-    if (chip) chip.hidden = !collapsed;
-    if (changed) {
-        window.dispatchEvent(new Event('resize'));
-        requestAnimationFrame(() => studio()?.fitView?.());
-    }
+    if (chip) chip.hidden = true;
 }
 
 async function setView(mode) {
@@ -157,10 +150,6 @@ async function setView(mode) {
         api.getViewer()?.restoreOrbitInteraction?.();
         window.dispatchEvent(new Event('resize'));
     }
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => api.fitView?.());
-    });
-    setTimeout(() => api.fitView?.(), 120);
     document.querySelectorAll('#ux-view-switch [data-view]').forEach((btn) => {
         btn.classList.toggle('ux-active', btn.dataset.view === mode);
     });
@@ -281,7 +270,6 @@ function setRail(rail) {
     if (currentRail === 'cabinet' || currentRail === 'furniture') applyLibraryFilter();
     if (currentRail === 'toolbox' || currentRail === 'plan') studio()?.refreshOpeningCatalogLists?.();
     window.dispatchEvent(new Event('resize'));
-    requestAnimationFrame(() => studio()?.fitView?.());
 }
 
 function refreshStatusBar() {
@@ -574,7 +562,6 @@ function bindUi() {
         const btn = document.getElementById('ux-left-toggle');
         if (btn) btn.textContent = collapsed ? '展開' : '收合';
         window.dispatchEvent(new Event('resize'));
-        requestAnimationFrame(() => studio()?.fitView?.());
     });
     document.getElementById('ux-inspector-chip')?.addEventListener('click', () => {
         inspectorPinned = true;
