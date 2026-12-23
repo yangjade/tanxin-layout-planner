@@ -1,8 +1,8 @@
 # 添心設計 · 佈局規劃工作室
 
-線上版：https://yangjade.github.io/tanxin-layout-planner/
-
 獨立可本機執行的室內佈局規劃工具。不需 LINE LIFF 登入。
+
+**線上版（GitHub Pages）：** https://yangjade.github.io/tanxin-layout-planner/
 
 ## 本機啟動
 
