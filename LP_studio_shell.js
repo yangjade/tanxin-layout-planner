@@ -8,15 +8,15 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=18';
-import { openPhotorealStudio } from './LP_photoreal.js?v=18';
+} from './LP_studio_ui.js?v=19';
+import { openPhotorealStudio } from './LP_photoreal.js?v=19';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
     furnitureCategoryForItem,
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
-} from './LP_designpro.js?v=18';
+} from './LP_designpro.js?v=19';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;

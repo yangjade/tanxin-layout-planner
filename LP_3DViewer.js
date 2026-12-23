@@ -5,7 +5,7 @@ import { EffectComposer } from './vendor/three/examples/jsm/postprocessing/Effec
 import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from './vendor/three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
-import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=18';
+import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=19';
 import { Brush, Evaluator, SUBTRACTION } from './vendor/three-bvh-csg/index.module.js';
 import {
     buildLayout3DDescriptor,
@@ -21,35 +21,35 @@ import {
     boundsXZDelta,
     computeWalkRoomPreviewPose,
     expandFloorRingToInnerFace,
-} from './LP_3D_scene.js?v=18';
+} from './LP_3D_scene.js?v=19';
 import {
     buildFixtureMeshGroup,
     attachDoorWindowPlanMarker,
     createLabelSprite,
     LP_3D_CATEGORY_COLORS,
-} from './LP_3D_furniture.js?v=18';
+} from './LP_3D_furniture.js?v=19';
 import {
     makePlasterMaterial,
     makeFloorMaterial,
     makePbrMaterial,
     makeWoodMaterial,
     applyFloorTextureAnisotropy,
-} from './LP_3D_materials.js?v=18';
+} from './LP_3D_materials.js?v=19';
 import {
     LP_3D_PIXEL_SAMPLE_RGB,
     colorDistanceRgb,
     isBgLikeRgb,
     isWallLikeRgb,
-} from './LP_3D_pixel_rgb.js?v=18';
-import { createWalkController } from './LP_3D_walk.js?v=18';
-import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=18';
+} from './LP_3D_pixel_rgb.js?v=19';
+import { createWalkController } from './LP_3D_walk.js?v=19';
+import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=19';
 import {
     ORBIT_CAMERA_PRESETS,
     computeOrbitPresetCamera,
     renderSceneToPngBlob,
     downloadBlobAsFile,
     formatLayout3DPngFilename,
-} from './LP_3D_snapshot.js?v=18';
+} from './LP_3D_snapshot.js?v=19';
 import {
     createWalkCollisionCache,
     resolveWalkBodyRadiusCm,
@@ -57,7 +57,7 @@ import {
     resolveOpeningCutterCenterOnWall,
     partitionSegmentToObb,
     partitionRotationY,
-} from './LP_3D_walk_collision.js?v=18';
+} from './LP_3D_walk_collision.js?v=19';
 import {
     lightingPresetById,
     sanitizeFixtureDisplayName,
@@ -67,7 +67,7 @@ import {
     cutawaySignature,
     shouldRefreshCutawayMaterials,
     shouldRecompileCutawayMaterials,
-} from './LP_designpro.js?v=18';
+} from './LP_designpro.js?v=19';
 
 /** ExtrudeGeometry 旋轉後 shape.y 對應 world -Z，與 fixture 的 centerZ 一致 */
 function shapePointXZ(p) {
