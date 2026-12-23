@@ -431,6 +431,66 @@
       "img": "",
       "note": "放樣用",
       "height": 120
+    },
+    {
+      "name": "圓弧轉角牆",
+      "width": 90,
+      "depth": 90,
+      "height": 280,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "note": "R角弧形牆；可調半徑與高度"
+    },
+    {
+      "name": "弧形造型牆",
+      "width": 240,
+      "depth": 28,
+      "height": 260,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "note": "圓弧電視背牆；暖白間接燈"
+    },
+    {
+      "name": "圓弧拱門",
+      "width": 140,
+      "depth": 18,
+      "height": 240,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "note": "拱形門洞；中空可通行"
+    },
+    {
+      "name": "弧形包柱",
+      "width": 42,
+      "depth": 42,
+      "height": 280,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "note": "圓弧格柵柱"
+    },
+    {
+      "name": "弧形半高隔間牆",
+      "width": 180,
+      "depth": 22,
+      "height": 110,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "note": "弧形半高隔間；石材或木作頂蓋"
     }
   ],
   "家具": [
@@ -1538,10 +1598,23 @@
       "name": "結構柱",
       "width": 40,
       "depth": 40,
+      "height": 280,
       "unitPrice": 0,
       "pricingType": "none",
-      "adjustable": "none",
+      "adjustable": "both",
       "defaultOpacity": 95,
+      "group": "其他工程"
+    },
+    {
+      "name": "天花板大樑",
+      "width": 180,
+      "depth": 40,
+      "height": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 72,
+      "allowOverlap": true,
       "group": "其他工程"
     },
     {

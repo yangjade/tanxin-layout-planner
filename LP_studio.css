@@ -961,6 +961,64 @@ body.ux-wall-draw #canvas-wrapper {
 
 #ux-wall-drag-readout[hidden] { display: none !important; }
 
+#drawn-areas-layer g.wall-hover path {
+    stroke: #38bdf8 !important;
+    stroke-width: 3px;
+}
+
+.placed-cabinet.is-ceiling-beam {
+    pointer-events: none;
+    background: transparent !important;
+    box-shadow: none !important;
+    z-index: 18;
+    opacity: 1 !important;
+}
+
+.placed-cabinet.is-ceiling-beam.selected {
+    z-index: 22;
+}
+
+.placed-cabinet.is-ceiling-beam .beam-hit,
+.placed-cabinet.is-ceiling-beam .resize-handle,
+.placed-cabinet.is-ceiling-beam .rotate-handle,
+.placed-cabinet.is-ceiling-beam .size-label {
+    pointer-events: auto;
+    z-index: 45;
+}
+
+.placed-cabinet.is-ceiling-beam .beam-hit {
+    position: absolute;
+    z-index: 3;
+    background: transparent;
+}
+
+.placed-cabinet.is-ceiling-beam .beam-hit-n { left: 0; right: 0; top: -4px; height: 10px; cursor: move; }
+.placed-cabinet.is-ceiling-beam .beam-hit-s { left: 0; right: 0; bottom: -4px; height: 10px; cursor: move; }
+.placed-cabinet.is-ceiling-beam .beam-hit-e { top: 0; bottom: 0; right: -4px; width: 10px; cursor: move; }
+.placed-cabinet.is-ceiling-beam .beam-hit-w { top: 0; bottom: 0; left: -4px; width: 10px; cursor: move; }
+
+.placed-cabinet.is-structural-column {
+    z-index: 21;
+}
+
+#ux-structure-draft {
+    position: absolute;
+    z-index: 40;
+    pointer-events: none;
+    border: 1.6px dashed #64748b;
+    background: rgba(100, 116, 139, 0.16);
+}
+
+#ux-structure-draft.is-column {
+    border-style: solid;
+    border-color: #78716c;
+    background: rgba(120, 113, 108, 0.22);
+}
+
+#ux-structure-draft[hidden] { display: none !important; }
+
+#ux-beam-options[hidden] { display: none !important; }
+
 #ux-wall-length-editor {
     position: fixed;
     z-index: 260;
@@ -1162,6 +1220,27 @@ body.lp-studio #toolbox-window {
 .ux-glb-import-row { margin: 0 0 10px; }
 .ux-glb-import-row button, #ux-replace-glb, #ux-photoreal-btn, #ux-cabinet-style {
     width: 100%;
+}
+.ux-warehouse-row { display: grid; gap: 6px; }
+.ux-warehouse-link {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    text-decoration: none;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #1e3a5f;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 10px;
+    border-radius: 8px;
+}
+.ux-import-hint {
+    margin: 0;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.4;
 }
 #ux-cabinet-style { margin-bottom: 8px; }
 #ux-photoreal-modal {

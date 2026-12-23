@@ -323,6 +323,57 @@ export function syncMatchingAreaPoints(drawnAreas, sourcePoints, previousPoints)
     });
 }
 
+export function wallEdgeCursor(points, edgeIndex) {
+    const count = wallEdgeCount(points);
+    if (!points || edgeIndex < 0 || edgeIndex >= count) return 'move';
+    const a = points[edgeIndex];
+    const b = points[(edgeIndex + 1) % points.length];
+    const dx = Math.abs(b.x - a.x);
+    const dy = Math.abs(b.y - a.y);
+    if (dx >= dy * 2) return 'ns-resize';
+    if (dy >= dx * 2) return 'ew-resize';
+    return 'move';
+}
+
+export function snapDraggedWallVertex(x, y, points, index, snapOpts = {}) {
+    let nx = snapCm(x, snapOpts);
+    let ny = snapCm(y, snapOpts);
+    const count = points?.length || 0;
+    if (count >= 2 && index >= 0 && index < count) {
+        const neighbors = [];
+        if (count === 2) neighbors.push(points[index === 0 ? 1 : 0]);
+        else {
+            neighbors.push(points[(index - 1 + count) % count]);
+            neighbors.push(points[(index + 1) % count]);
+        }
+        for (const n of neighbors) {
+            if (Math.abs(nx - n.x) <= 8) nx = n.x;
+            if (Math.abs(ny - n.y) <= 8) ny = n.y;
+        }
+    }
+    return { x: nx, y: ny };
+}
+
+export function propagateSharedWallPoints(drawnAreas, moves, tolerance = 1.6) {
+    if (!moves?.length) return drawnAreas;
+    return (drawnAreas || []).map((area) => {
+        if (!Array.isArray(area.points) || !area.points.length) return area;
+        let changed = false;
+        const points = area.points.map((p) => {
+            const hit = moves.find((move) => Math.hypot(p.x - move.from.x, p.y - move.from.y) <= tolerance);
+            if (!hit) return { x: p.x, y: p.y };
+            changed = true;
+            return { x: hit.to.x, y: hit.to.y };
+        });
+        if (!changed) return area;
+        const next = { ...area, points };
+        if (area.type === 'floor' || area.type === 'ceiling') {
+            next.areaInPing = Math.ceil(polygonAreaAbs(points) / 30000);
+        }
+        return next;
+    });
+}
+
 export function dimensionLabelPoint(segment, points, offsetCm = 22) {
     const bounds = polygonBounds(points);
     const cx = (bounds.minX + bounds.maxX) / 2;

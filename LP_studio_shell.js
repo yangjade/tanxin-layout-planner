@@ -8,15 +8,16 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=19';
-import { openPhotorealStudio } from './LP_photoreal.js?v=19';
+} from './LP_studio_ui.js?v=20';
+import { openPhotorealStudio } from './LP_photoreal.js?v=20';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
     furnitureCategoryForItem,
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
-} from './LP_designpro.js?v=19';
+} from './LP_designpro.js?v=20';
+import { isCurvedWallName } from './LP_curved_walls.js?v=20';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -55,6 +56,8 @@ function hintForState() {
     const state = api?.getUiState?.() || {};
     if (state.drawing === 'wall') return '點擊畫牆（自動吸附直角與端點），右鍵或 Esc 結束';
     if (state.drawing === 'floor') return '點擊畫出地板範圍，靠近起點閉合；Esc 取消';
+    if (state.structureTool === 'beam') return '在畫布上拖拉天花板大樑・Esc 取消';
+    if (state.structureTool === 'column') return '在畫布上拖拉結構柱・Esc 取消';
     if (currentView() === '3d' || currentView() === 'split') {
         if (document.body.classList.contains('lp-3d-walk')) return '漫遊：WASD 移動，滑鼠轉向；Esc 回到鳥瞰';
         return '點選 3D 櫃體即可改尺寸、旋轉、換材質；拖曳可在地板上移動';
@@ -119,10 +122,14 @@ function syncToolButtons() {
     const drawing = state.drawing === 'wall';
     const door = state.pendingOpening === 'door';
     const windowMode = state.pendingOpening === 'window';
+    const beam = state.structureTool === 'beam';
+    const column = state.structureTool === 'column';
     document.getElementById('ux-draw-wall')?.classList.toggle('ux-active', drawing);
     document.getElementById('ux-add-door')?.classList.toggle('ux-active', door);
     document.getElementById('ux-add-window')?.classList.toggle('ux-active', windowMode);
-    document.getElementById('ux-tool-select')?.classList.toggle('ux-active', !drawing && !door && !windowMode);
+    document.getElementById('ux-add-beam')?.classList.toggle('ux-active', beam);
+    document.getElementById('ux-add-column')?.classList.toggle('ux-active', column);
+    document.getElementById('ux-tool-select')?.classList.toggle('ux-active', !drawing && !door && !windowMode && !beam && !column);
 }
 
 function syncInspectorChrome() {
@@ -425,6 +432,10 @@ function syncInspectorFromSelection() {
     const furnitureOnly = document.querySelectorAll('#ux-selected-extra .ux-slider-row, #ux-mat-swatches, #ux-act-rot-ccw, #ux-act-rot, #ux-act-dup, #ux-act-snap');
     if (!cab && !area) {
         if (extra) extra.style.display = 'none';
+        const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
+        if (curvedFinishes) curvedFinishes.hidden = true;
+        const beamOptsEmpty = document.getElementById('ux-beam-options');
+        if (beamOptsEmpty) beamOptsEmpty.hidden = true;
         syncInspectorChrome();
         refreshRoomSummary();
         positionQuickActions();
@@ -437,12 +448,45 @@ function syncInspectorFromSelection() {
     if (cab) {
         furnitureOnly.forEach((el) => { el.hidden = false; el.style.display = ''; });
         if (nameEl) nameEl.textContent = sanitizeFixtureDisplayName(cab.data?.name) || '已選物件';
-        if (w) w.value = Math.round(cab.currentW);
-        if (d) d.value = Math.round(cab.currentH);
+        const beam = /天花板大樑|天花板樑/.test(String(cab.data?.name || ''));
+        const wLabel = document.getElementById('ux-dim-w-label');
+        const dLabel = document.getElementById('ux-dim-d-label');
+        const hLabel = document.getElementById('ux-dim-h-label');
+        if (wLabel) wLabel.textContent = beam ? '樑寬 W' : '寬 W';
+        if (dLabel) dLabel.textContent = beam ? '樑長 L' : '深 D';
+        if (hLabel) hLabel.textContent = beam ? '樑深 H' : '高 H';
+        if (beam) {
+            const beamW = Math.min(cab.currentW, cab.currentH);
+            const beamL = Math.max(cab.currentW, cab.currentH);
+            if (w) w.value = Math.round(beamW);
+            if (d) d.value = Math.round(beamL);
+        } else {
+            if (w) w.value = Math.round(cab.currentW);
+            if (d) d.value = Math.round(cab.currentH);
+        }
         if (h) h.value = Math.round(api.getCabinetHeightCm?.(cab) || 90);
+        const beamOpts = document.getElementById('ux-beam-options');
+        if (beamOpts) beamOpts.hidden = !beam;
+        if (beam) {
+            const height = Math.round(api.getCabinetHeightCm?.(cab) || 45);
+            const roomH = api.getUiState?.().roomHeightCm || 280;
+            const drop = cab.data?.beamFlush === false ? (Number(cab.data?.beamDrop) || 0) : 0;
+            const bottom = document.getElementById('ux-beam-bottom');
+            if (bottom) bottom.value = Math.round(roomH - height - drop);
+            const flush = document.getElementById('ux-beam-flush');
+            if (flush) flush.checked = cab.data?.beamFlush !== false;
+            const curved = document.getElementById('ux-beam-curved');
+            if (curved) curved.checked = !!(cab.curvedSoffit || cab.data?.curvedSoffit);
+        }
         if (rot) rot.value = Math.round(cab.rotation || 0);
         document.querySelectorAll('#ux-mat-swatches [data-finish]').forEach((btn) => {
             btn.classList.toggle('ux-active', btn.dataset.finish === (cab.finish || cab.data?.finish || 'oak'));
+        });
+        const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
+        const curved = isCurvedWallName(cab.data?.name);
+        if (curvedFinishes) curvedFinishes.hidden = !curved;
+        document.querySelectorAll('#ux-curved-wall-finishes [data-finish]').forEach((btn) => {
+            btn.classList.toggle('ux-active', btn.dataset.finish === (cab.finish || cab.data?.finish || 'plaster'));
         });
         fillReplaceSelect(cab);
         const styleBlock = document.getElementById('ux-cabinet-style-block');
@@ -457,6 +501,16 @@ function syncInspectorFromSelection() {
         document.getElementById('ux-act-replace')?.removeAttribute('hidden');
     } else {
         furnitureOnly.forEach((el) => { el.hidden = true; el.style.display = 'none'; });
+        const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
+        if (curvedFinishes) curvedFinishes.hidden = true;
+        const beamOptsArea = document.getElementById('ux-beam-options');
+        if (beamOptsArea) beamOptsArea.hidden = true;
+        const wLabelArea = document.getElementById('ux-dim-w-label');
+        const dLabelArea = document.getElementById('ux-dim-d-label');
+        const hLabelArea = document.getElementById('ux-dim-h-label');
+        if (wLabelArea) wLabelArea.textContent = '寬 W';
+        if (dLabelArea) dLabelArea.textContent = '深 D';
+        if (hLabelArea) hLabelArea.textContent = '高 H';
         const size = api.getRoomSize?.() || {};
         if (nameEl) nameEl.textContent = area.note || (area.type === 'wall' ? '牆壁' : '空間');
         if (w) w.value = size.width || '';
@@ -689,7 +743,15 @@ function bindUi() {
     });
     document.getElementById('ux-add-column')?.addEventListener('click', async () => {
         await ensurePlanSurfaceForDrawTool();
-        studio()?.placeNamedItem?.('結構柱');
+        studio()?.cancelStudioTool?.();
+        studio()?.beginStructureTool?.('column');
+        syncToolButtons();
+        refreshHint();
+    });
+    document.getElementById('ux-add-beam')?.addEventListener('click', async () => {
+        await ensurePlanSurfaceForDrawTool();
+        studio()?.cancelStudioTool?.();
+        studio()?.beginStructureTool?.('beam');
         syncToolButtons();
         refreshHint();
     });
@@ -800,6 +862,9 @@ function bindUi() {
     document.getElementById('ux-import-glb')?.addEventListener('click', () => {
         document.getElementById('ux-import-glb-file')?.click();
     });
+    document.getElementById('ux-import-model-plan')?.addEventListener('click', () => {
+        document.getElementById('ux-import-glb-file')?.click();
+    });
     document.getElementById('ux-import-glb-file')?.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         e.target.value = '';
@@ -825,7 +890,7 @@ function bindUi() {
             if ([...(ev.dataTransfer?.types || [])].includes('Files')) ev.preventDefault();
         });
         el.addEventListener('drop', async (ev) => {
-            const file = [...(ev.dataTransfer?.files || [])].find((f) => /\.glb$/i.test(f.name));
+            const file = [...(ev.dataTransfer?.files || [])].find((f) => /\.(glb|gltf|dae|zip)$/i.test(f.name));
             if (!file) return;
             ev.preventDefault();
             await studio()?.importGlbFile?.(file);
@@ -854,15 +919,35 @@ function bindUi() {
             applyRoomSizeFromInspector();
             return;
         }
+        const cab = api?.getSelectedCabinet?.();
+        const beam = /天花板大樑|天花板樑/.test(String(cab?.data?.name || ''));
+        const dimW = Number(document.getElementById('ux-dim-w')?.value);
+        const dimD = Number(document.getElementById('ux-dim-d')?.value);
+        let width = dimW;
+        let depth = dimD;
+        if (beam && cab) {
+            const longIsW = cab.currentW >= cab.currentH;
+            width = longIsW ? dimD : dimW;
+            depth = longIsW ? dimW : dimD;
+        }
         api?.updateSelectedDimensions?.({
-            width: Number(document.getElementById('ux-dim-w')?.value),
-            depth: Number(document.getElementById('ux-dim-d')?.value),
+            width,
+            depth,
             height: Number(document.getElementById('ux-dim-h')?.value),
             rotation: Number(document.getElementById('ux-dim-rot')?.value),
         });
     };
     ['ux-dim-w', 'ux-dim-d', 'ux-dim-h', 'ux-dim-rot'].forEach((id) => {
         document.getElementById(id)?.addEventListener('change', applyDim);
+    });
+    document.getElementById('ux-beam-flush')?.addEventListener('change', (e) => {
+        studio()?.setSelectedBeamOptions?.({ flush: e.target.checked });
+    });
+    document.getElementById('ux-beam-curved')?.addEventListener('change', (e) => {
+        studio()?.setSelectedBeamOptions?.({ curved: e.target.checked });
+    });
+    document.getElementById('ux-beam-bottom')?.addEventListener('change', (e) => {
+        studio()?.setSelectedBeamOptions?.({ bottom: Number(e.target.value), flush: false });
     });
 
     document.getElementById('ux-act-snap')?.addEventListener('click', () => studio()?.snapSelectedToWall?.());
