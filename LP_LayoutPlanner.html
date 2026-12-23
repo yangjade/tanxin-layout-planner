@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>添心設計 · 佈局規劃工作室</title>
+    <link rel="stylesheet" href="./LP_studio.css?v=17">
+    <script src="./vendor/cdn/tailwindcss.js"></script>
+    <!-- [新增] 引入 html2canvas 函式庫，用於將 DOM 轉為圖片 -->
+    <!-- [錯誤修正] 增加此行可避免瀏覽器嘗試載入 favicon.ico 而產生 404 錯誤 -->
+    <link rel="icon" href="data:,">
+    <script src="./vendor/cdn/html2canvas.min.js"></script>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three-mesh-bvh": "./vendor/three-mesh-bvh/index.module.js"
+      }
+    }
+    </script>
+    <!-- [核心修正] 重新引入已分離的 JavaScript 主檔案，並設定為 module -->
+    <script type="module" src="./LP_LayoutPlanner.js?v=17"></script>
+    <!-- [新增] JSZip 函式庫，用於打包多個檔案成 ZIP -->
+    <script src="./vendor/cdn/jszip.min.js"></script>
+    <style>
+        body {
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #lp-3d-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 8000;
+            background: #0f172a;
+            flex-direction: column;
+        }
+
+        body.lp-3d-mode #lp-3d-overlay {
+            display: flex;
+        }
+
+        body.lp-3d-mode #app-shell,
+        body.lp-3d-mode #canvas-header,
+        body.lp-3d-mode #minimized-bar,
+        body.lp-3d-mode #copyright-notice,
+        body.lp-3d-mode #canvas-placeholder {
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        body.lp-3d-mode #design-canvas {
+            pointer-events: none;
+        }
+
+        #lp-3d-toolbar {
+            flex-shrink: 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #1e293b;
+            border-bottom: 1px solid #334155;
+        }
+
+        #lp-3d-toolbar .lp-3d-tb-btn {
+            border: 1px solid #475569;
+            background: #334155;
+            color: #f8fafc;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        #lp-3d-toolbar .lp-3d-tb-btn:hover {
+            background: #475569;
+        }
+
+        #lp-3d-toolbar .lp-3d-tb-btn.lp-3d-active {
+            background: #2563eb;
+            border-color: #3b82f6;
+        }
+
+        #lp-3d-toolbar .lp-3d-tb-btn.lp-3d-primary {
+            background: #0f766e;
+            border-color: #14b8a6;
+        }
+
+        #lp-3d-toolbar .lp-3d-tb-btn.lp-3d-accent {
+            background: #7c3aed;
+            border-color: #a78bfa;
+        }
+
+        #lp-3d-toolbar .lp-3d-tb-sep {
+            width: 1px;
+            height: 22px;
+            background: #475569;
+            margin: 0 2px;
+        }
+
+        #lp-3d-toolbar label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #e2e8f0;
+            margin-left: auto;
+        }
+
+        /* 預設視角／儲存圖片：僅 ?lpPreview=1 顯示（正式版待核准） */
+        #lp-3d-toolbar .{
+            display: none !important;
+        }
+
+        html.lp-url-preview #lp-3d-toolbar .lp-3d-snapshot-gated.lp-3d-tb-btn {
+            display: inline-block !important;
+        }
+
+        html.lp-url-preview #lp-3d-toolbar .lp-3d-snapshot-gated.lp-3d-tb-sep {
+            display: block !important;
+        }
+
+        /* 匯出報價明細：僅 ?lpPreview=1 顯示（正式版待核准，定價規則未定） */
+        #export-quote-draft-btn.lp-preview-gated {
+            display: none !important;
+        }
+
+        html.lp-url-preview #export-quote-draft-btn.lp-preview-gated {
+            display: inline-block !important;
+        }
+
+        #lp-3d-toolbar .lp-3d-tb-select {
+            display: none;
+            border: 1px solid #475569;
+            background: #334155;
+            color: #f8fafc;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 8px;
+            border-radius: 8px;
+            max-width: 7.5rem;
+        }
+
+        @media (max-width: 420px) {
+            html.lp-url-preview #lp-3d-toolbar .lp-3d-preset-btn.{
+                display: none !important;
+            }
+
+            html.lp-url-preview #lp-3d-toolbar #lp-3d-preset-select.{
+                display: inline-block !important;
+            }
+
+            #lp-3d-toolbar label {
+                margin-left: 0;
+            }
+        }
+
+        #lp-3d-hint {
+            flex-shrink: 0;
+            padding: 5px 12px;
+            font-size: 11px;
+            color: #cbd5e1;
+            background: #334155;
+        }
+
+        #lp-3d-viewport {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            position: relative;
+            touch-action: none;
+        }
+
+        #lp-3d-viewport canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        body.lp-3d-mode #global-notification-container {
+            z-index: 10050 !important;
+        }
+
+        :root {
+            --lp-rail-w: 264px;
+        }
+
+        /* 主工作區：左欄 | 畫布 | 右欄 */
+        #app-shell {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: row;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        #left-rail,
+        #right-rail {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            z-index: 95;
+        }
+
+        /* —— 兩者固定：左工具箱、右預算 —— */
+        body.lp-ui-dock-both #left-rail {
+            width: var(--lp-rail-w);
+            border-right: 1px solid #cbd5e1;
+            background: linear-gradient(180deg, #eef2f7 0%, #e2e8f0 100%);
+            padding: 8px 8px 12px;
+            gap: 8px;
+            overflow-y: auto;
+        }
+
+        body.lp-ui-dock-both #right-rail {
+            width: var(--lp-rail-w);
+            border-left: 1px solid #cbd5e1;
+            background: linear-gradient(180deg, #eef2f7 0%, #e2e8f0 100%);
+            padding: 8px 8px 12px;
+            gap: 8px;
+            overflow-y: auto;
+        }
+
+        body.lp-ui-dock-both #left-rail #toolbox-window,
+        body.lp-ui-dock-both #right-rail #info-window {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            right: auto !important;
+            width: 100% !important;
+            flex: 1 1 0;
+            min-height: 0;
+            max-width: 100%;
+        }
+
+        body.lp-ui-dock-both #left-rail .window-header,
+        body.lp-ui-dock-both #right-rail .window-header {
+            cursor: default;
+            padding: 8px 12px;
+        }
+
+        body.lp-ui-dock-both #left-rail .window-content,
+        body.lp-ui-dock-both #right-rail .window-content {
+            padding: 10px 12px;
+            max-height: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        /* —— 工具箱固定左欄、預算浮動 —— */
+        body.lp-ui-dock-tb-float-bi #left-rail {
+            width: var(--lp-rail-w);
+            border-right: 1px solid #cbd5e1;
+            background: linear-gradient(180deg, #eef2f7 0%, #e2e8f0 100%);
+            padding: 8px;
+            overflow-y: auto;
+        }
+
+        body.lp-ui-dock-tb-float-bi #left-rail #toolbox-window {
+            position: relative !important;
+            width: 100% !important;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        body.lp-ui-dock-tb-float-bi #left-rail .window-header {
+            cursor: default;
+            padding: 8px 12px;
+        }
+
+        body.lp-ui-dock-tb-float-bi #right-rail {
+            width: 0;
+            padding: 0;
+            border: none;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        body.lp-ui-dock-tb-float-bi #info-window {
+            pointer-events: auto;
+            position: fixed !important;
+            top: 56px !important;
+            right: 12px !important;
+            left: auto !important;
+            width: min(300px, calc(100vw - var(--lp-rail-w) - 28px)) !important;
+            max-height: calc(100vh - 120px);
+            z-index: 100;
+        }
+
+        body.lp-ui-dock-tb-float-bi #info-window .window-header {
+            cursor: grab;
+            padding: 8px 12px;
+        }
+
+        /* —— 工具箱浮動、預算固定右欄 —— */
+        body.lp-ui-float-tb-dock-bi #left-rail {
+            width: 0;
+            padding: 0;
+            border: none;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        body.lp-ui-float-tb-dock-bi #toolbox-window {
+            pointer-events: auto;
+            position: fixed !important;
+            top: 56px !important;
+            left: 12px !important;
+            width: min(292px, calc(100vw - 32px)) !important;
+            max-height: calc(100vh - 120px);
+            z-index: 100;
+        }
+
+        body.lp-ui-float-tb-dock-bi #toolbox-window .window-header {
+            cursor: grab;
+            padding: 8px 12px;
+        }
+
+        body.lp-ui-float-tb-dock-bi #right-rail {
+            width: var(--lp-rail-w);
+            border-left: 1px solid #cbd5e1;
+            background: linear-gradient(180deg, #eef2f7 0%, #e2e8f0 100%);
+            padding: 8px;
+            overflow-y: auto;
+        }
+
+        body.lp-ui-float-tb-dock-bi #info-window {
+            position: relative !important;
+            top: auto !important;
+            left: auto !important;
+            right: auto !important;
+            width: 100% !important;
+            flex: 1 1 0;
+            min-height: 0;
+        }
+
+        body.lp-ui-float-tb-dock-bi #right-rail .window-header {
+            cursor: default;
+            padding: 8px 12px;
+        }
+
+        body.lp-ui-float-tb-dock-bi #right-rail .window-content {
+            padding: 10px 12px;
+            max-height: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        /* —— 兩者皆浮動 —— */
+        body.lp-ui-float-both #left-rail,
+        body.lp-ui-float-both #right-rail {
+            width: 0;
+            padding: 0;
+            border: none;
+            overflow: visible;
+            pointer-events: none;
+        }
+
+        body.lp-ui-float-both #toolbox-window,
+        body.lp-ui-float-both #info-window {
+            pointer-events: auto;
+        }
+
+        body.lp-ui-float-both #toolbox-window {
+            position: fixed !important;
+            top: 56px !important;
+            left: 12px !important;
+            width: min(292px, calc(50vw - 24px)) !important;
+            max-height: calc(100vh - 120px);
+            z-index: 100;
+        }
+
+        body.lp-ui-float-both #info-window {
+            position: fixed !important;
+            top: 56px !important;
+            right: 12px !important;
+            left: auto !important;
+            width: min(300px, calc(50vw - 24px)) !important;
+            max-height: calc(100vh - 120px);
+            z-index: 100;
+        }
+
+        body.lp-ui-float-both #toolbox-window .window-header,
+        body.lp-ui-float-both #info-window .window-header {
+            cursor: grab;
+        }
+
+        /* 頂列說明：依左右欄讓位 */
+        body.lp-ui-dock-both #canvas-header {
+            left: var(--lp-rail-w) !important;
+            right: var(--lp-rail-w) !important;
+        }
+
+        body.lp-ui-dock-tb-float-bi #canvas-header {
+            left: var(--lp-rail-w) !important;
+            right: 0 !important;
+        }
+
+        body.lp-ui-float-tb-dock-bi #canvas-header {
+            left: 0 !important;
+            right: var(--lp-rail-w) !important;
+        }
+
+        body.lp-ui-float-both #canvas-header {
+            left: 0 !important;
+            right: 0 !important;
+        }
+
+        /* 底列快捷：縮小、並留在中間可視區 */
+        body.lp-ui-dock-both #minimized-bar {
+            left: calc(var(--lp-rail-w) + 8px);
+            right: calc(var(--lp-rail-w) + 8px);
+            bottom: 10px;
+        }
+
+        body.lp-ui-dock-tb-float-bi #minimized-bar {
+            left: calc(var(--lp-rail-w) + 8px);
+            right: 12px;
+            bottom: 10px;
+        }
+
+        body.lp-ui-float-tb-dock-bi #minimized-bar {
+            left: 12px;
+            right: calc(var(--lp-rail-w) + 8px);
+            bottom: 10px;
+        }
+
+        body.lp-ui-float-both #minimized-bar {
+            left: 12px;
+            right: 12px;
+            bottom: 10px;
+        }
+
+        #minimized-bar {
+            position: fixed;
+            z-index: 90;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        #minimized-bar .lp-zoom-cluster {
+            transform: scale(0.88);
+            transform-origin: right center;
+        }
+
+        #minimized-bar .toggle-btn,
+        #minimized-bar .contact-btn {
+            padding: 5px 10px;
+            font-size: 11px;
+            border-radius: 22px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        #minimized-bar .contact-btn {
+            padding: 5px 12px;
+        }
+
+        .floating-window {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* [新增] Tab 頁籤樣式 */
+        .tab-btn {
+            padding: 8px 16px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            color: #6b7280;
+        }
+
+        .tab-btn.active {
+            border-bottom-color: #3b82f6;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .window-header {
+            padding: 8px 12px;
+            background: linear-gradient(to right, #f8fafc, #f1f5f9);
+            border-bottom: 1px solid #e2e8f0;
+            cursor: grab;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .window-content {
+            padding: 12px;
+            overflow-y: auto;
+            max-height: 70vh;
+        }
+
+        /* 浮動位置由 body.lp-ui-* 規則覆寫 */
+        #toolbox-window {
+            width: 292px;
+        }
+
+        #info-window {
+            width: 300px;
+            max-height: 80vh;
+        }
+
+        .toggle-btn {
+            background: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            font-weight: bold;
+            color: #4b5563;
+            border: 1px solid #e5e7eb;
+        }
+
+        /* [新增] LINE 聯繫按鈕樣式 */
+        .contact-btn {
+            background: linear-gradient(135deg, #06C755 0%, #00B900 100%);
+            padding: 10px 20px;
+            border-radius: 30px;
+            box-shadow: 0 4px 12px rgba(6, 199, 85, 0.3);
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .contact-btn:hover {
+            box-shadow: 0 6px 16px rgba(6, 199, 85, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* [新增] 聯繫訊息卡片樣式 */
+        .contact-card {
+            background: linear-gradient(135deg, #f0fdf4 0%, #f0fffe 100%);
+            border: 2px solid #06C755;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        .contact-card-title {
+            font-weight: bold;
+            color: #06C755;
+            margin-bottom: 8px;
+        }
+
+        .contact-line-id {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: monospace;
+            font-size: 14px;
+            margin: 8px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .contact-line-id:hover {
+            background: #f0fdf4;
+            border-color: #06C755;
+        }
+
+        #canvas-wrapper {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            background-color: #f3f4f6;
+            overflow: auto;
+            position: relative;
+            display: flex;
+            /* [v9.2] 移除強制置中，改用 margin: auto 配合動態 margin 實現正確縮放 */
+            /* justify-content: center; */
+            /* align-items: center; */
+            padding: 40px;
+        }
+
+        #design-canvas {
+            position: relative;
+            background-color: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+            border: 2px solid #374151;
+            width: 2000px;
+            height: 2000px;
+            overflow: hidden;
+            flex-shrink: 0;
+            transform-origin: top left;
+            /* 確保原點在左上角 */
+            margin: auto;
+            /* 在 flex 容器中自動置中 */
+        }
+
+        #grid-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(#e5e7eb 1px, transparent 1px), linear-gradient(90deg, #e5e7eb 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #bg-layer {
+            position: absolute;
+            top: 50%;
+            left: 40%;
+            transform: translate(-50%, -50%);
+            transform-origin: center;
+            z-index: 1;
+            cursor: move;
+            opacity: 0.8;
+        }
+
+        .placed-cabinet {
+            position: absolute;
+            background-color: #fff;
+            background-size: 100% 100%;
+            /* [v8.0 修正] 改為 100% 100% 以填滿容器 */
+            background-repeat: no-repeat;
+            background-position: center;
+            border: none; /* [修正] 移除邊框，避免接合處產生縫隙 */
+            cursor: grab;
+            box-sizing: border-box;
+            z-index: 20;
+            /* 大量元件時縮小版面重算範圍（拉伸控點仍在本節點內） */
+            contain: layout;
+        }
+
+        .placed-cabinet.selected {
+            box-shadow: 0 0 0 2px #3b82f6, 0 0 15px rgba(59, 130, 246, 0.5);
+            z-index: 50;
+        }
+
+        .placed-cabinet:hover {
+            /* [修正] 改用 box-shadow (內陰影或外陰影皆可) 避免影響內容尺寸與佔位 */
+            box-shadow: 0 0 0 1px #2563eb;
+            z-index: 25;
+        }
+
+        .resize-handle {
+            position: absolute;
+            z-index: 40;
+            display: none;
+            /* [v9.11 樣式重構] 改為透明感應區，透過偽元素繪製線條與小圓點 */
+            background: transparent;
+            border: none;
+            box-shadow: none;
+        }
+
+        .placed-cabinet:hover .resize-handle,
+        .placed-cabinet.selected .resize-handle {
+            display: flex; /* 使用 flex 讓圓點置中 */
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 左右拉伸 (垂直線) */
+        .resize-handle-w, .resize-handle-e {
+            top: 0;
+            bottom: 0;
+            width: 12px; /* 加大感應區寬度 */
+            transform: none;
+            cursor: w-resize;
+        }
+        .resize-handle-w { left: -6px; }
+        .resize-handle-e { right: -6px; }
+
+        /* 上下拉伸 (水平線) */
+        .resize-handle-n, .resize-handle-s {
+            left: 0;
+            right: 0;
+            height: 12px; /* 加大感應區高度 */
+            transform: none;
+            cursor: n-resize;
+        }
+        .resize-handle-n { top: -6px; }
+        .resize-handle-s { bottom: -6px; }
+
+        /* [v9.11 新增] 邊線亮起效果 (Line) */
+        .resize-handle-w::before, .resize-handle-e::before {
+            content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: #3b82f6; opacity: 0.5;
+        }
+        .resize-handle-n::before, .resize-handle-s::before {
+            content: ''; position: absolute; left: 0; right: 0; height: 2px; background: #3b82f6; opacity: 0.5;
+        }
+        .resize-handle:hover::before {
+            opacity: 1;
+            box-shadow: 0 0 4px #3b82f6; /* 發光效果 */
+        }
+
+        /* [v9.11 新增] 中間的小圓點 (Dot) */
+        .resize-handle::after {
+            content: '';
+            width: 4px; height: 4px; /* [v9.12] 極小圓點 (2px content + 1px border = 4px total) */
+            background: #fff;
+            border: 1px solid #3b82f6;
+            border-radius: 50%;
+            z-index: 2;
+            box-shadow: none;
+        }
+
+        .size-label {
+            position: absolute;
+            bottom: -30px;
+            /* [您的要求] 增加與元件的距離 */
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 10px;
+            white-space: nowrap;
+            pointer-events: none;
+            display: none;
+            z-index: 50;
+        }
+
+        .placed-cabinet:hover .size-label,
+        .placed-cabinet.selected .size-label {
+            display: block;
+        }
+
+        /* [修改] 調整提示文字的位置與樣式 */
+        #canvas-placeholder {
+            position: fixed;
+            bottom: 70px;
+            /* 移至右下角，在按鈕上方 */
+            right: 20px;
+            text-align: right;
+            pointer-events: none;
+            color: #9ca3af;
+        }
+
+        .collision-warning {
+            box-shadow: 0 0 0 2px #ef4444 !important;
+            background-color: rgba(254, 226, 226, 0.8) !important;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        /* [新增] 繪圖模式下的遮罩 */
+        #drawing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 98;
+            /* 比繪圖中的畫布低，比其他元件高 */
+            display: none;
+        }
+
+        /* [新增] 已選取繪圖區域的樣式 */
+        #drawn-areas-layer polygon.selected {
+            stroke: #3b82f6;
+            /* 藍色 */
+            stroke-width: 3px;
+        }
+
+        /* 報價單：副屬性列縮排 */
+        .budget-addon-row td {
+            background-color: #fafafa;
+        }
+
+        .budget-addon-row .budget-col-name,
+        .budget-addon-row .budget-col-name .budget-display-value {
+            padding-left: 1.25rem;
+            color: #6b7280;
+            font-size: 0.8rem;
+        }
+
+        .budget-addon-row .budget-edit-input[data-field="name"] {
+            margin-left: 1.25rem;
+            color: #6b7280;
+            font-size: 0.8rem;
+        }
+
+        /* 報價單：編輯模式 */
+        .budget-edit-input,
+        .budget-hide-row-btn {
+            display: none;
+        }
+
+        .budget-edit-mode .budget-display-value {
+            display: none;
+        }
+
+        .budget-edit-mode .budget-edit-input,
+        .budget-edit-mode .budget-hide-row-btn {
+            display: inline-block;
+        }
+
+        .budget-hide-row-btn {
+            margin-right: 0.25rem;
+            color: #9ca3af;
+            font-size: 0.75rem;
+            line-height: 1;
+            padding: 0 0.2rem;
+        }
+
+        .budget-hide-row-btn:hover {
+            color: #ef4444;
+        }
+
+        #budget-modal .budget-edit-only {
+            display: none;
+        }
+
+        #budget-modal.budget-edit-mode .budget-edit-only {
+            display: inline-block;
+        }
+
+        #budget-modal.budget-edit-mode p.budget-edit-only {
+            display: block;
+        }
+
+        /* [您的要求] 新增：PDF 匯出 (列印) 專用樣式 */
+        @media print {
+
+            /* [修正] 確保 body 可以捲動，避免內容被裁切 */
+            body {
+                height: auto !important;
+                overflow: visible !important;
+                user-select: auto !important;
+            }
+
+            /* 隱藏所有不需要列印的元素 */
+            body>*:not(#budget-modal) {
+                display: none !important;
+            }
+
+            /* 讓 Modal 填滿整個頁面 */
+            #budget-modal {
+                display: block !important;
+                position: static !important;
+                background: none !important;
+            }
+
+            .modal-content {
+                box-shadow: none !important;
+                border: none !important;
+                max-height: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            
+            /* [修正] 強制展開表格捲動區域，確保列印所有內容 */
+            #budget-table-container {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+
+            /* [優化] 隱藏列印時不需要的按鈕與關閉圖示 */
+            #budget-modal-close-btn,
+            #budget-action-buttons,
+            .budget-edit-only,
+            .budget-hide-row-btn,
+            .budget-edit-input {
+                display: none !important;
+            }
+
+            .budget-display-value {
+                display: inline !important;
+            }
+
+            /* [您的要求] 優化列印樣式，避免標題和表尾被分頁切斷 */
+            .modal-content h2,
+            .modal-content tfoot {
+                page-break-after: avoid;
+                page-break-inside: avoid;
+            }
+
+            /* [您的要求] 列印時顯示浮水印，並隱藏版權宣告 */
+            .print-watermark {
+                display: flex !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 9999 !important;
+            }
+
+            #copyright-notice {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 font-sans text-gray-800 flex flex-col h-screen overflow-hidden lp-ui-dock-both lp-studio">
+    <!-- [您的要求] 新增：手機版提示訊息 -->
+    <div id="mobile-warning" class="hidden fixed inset-0 bg-white z-[9999] items-center justify-center p-8">
+        <div class="text-center">
+            <svg class="mx-auto h-16 w-16 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none"
+                viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+            </svg>
+            <h2 class="mt-4 text-xl font-bold text-gray-800">請使用電腦瀏覽</h2>
+            <p class="mt-2 text-gray-600">此設計工具功能較為複雜，不適用於手機操作。<br><br>若有室內設計需求，歡迎與我們聯繫進行專業諮詢。</p>
+            <p class="mt-6 font-bold text-green-600">添心設計</p>
+            <!-- [新增] LINE 聯繫區塊 -->
+            <div class="contact-card mt-6">
+                <div class="contact-card-title">💬 快速聯繫</div>
+                <p class="text-sm text-gray-600 mb-3">使用 LINE 與我們聯繫</p>
+                <button id="mobile-contact-line-btn" class="w-full contact-btn mb-2">加入 LINE 官方帳號</button>
+                <div class="text-xs text-gray-500 mt-2 p-2 bg-white rounded">
+                    <p>或直接搜尋：</p>
+                    <p class="contact-line-id mt-1" id="mobile-line-id-copy">@uis9604v</p>
+                    <p class="text-[10px] mt-1 text-gray-400">點擊複製 LINE ID</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+
+    <header id="ux-topbar">
+        <div class="ux-top-left">
+            <div class="ux-brand">添心設計</div>
+            <input type="text" id="ux-case-name" maxlength="24" placeholder="案件名稱" aria-label="案件名稱">
+            <button type="button" id="ux-left-toggle" title="收合左側面板">收合</button>
+        </div>
+        <div class="ux-top-center">
+            <div id="ux-view-switch" role="group" aria-label="視圖切換">
+                <button type="button" data-view="2d" class="ux-active">2D 平面</button>
+                <button type="button" data-view="3d">3D 預覽</button>
+                <button type="button" data-view="split">雙視窗</button>
+            </div>
+        </div>
+        <div class="ux-top-right">
+            <button type="button" id="ux-undo-btn">復原</button>
+            <button type="button" id="ux-redo-btn">重做</button>
+            <button type="button" id="ux-snap-toggle" class="ux-active" aria-pressed="true">吸附</button>
+            <button type="button" id="ux-export-btn">出圖</button>
+            <button type="button" id="ux-photoreal-btn">擬真渲染</button>
+            <div class="ux-more-wrap">
+                <button type="button" id="ux-file-btn">儲存 / 載入</button>
+                <div id="ux-file-menu">
+                    <button type="button" id="ux-file-save">儲存佈局 JSON</button>
+                    <button type="button" id="ux-file-load">載入佈局 JSON</button>
+                </div>
+            </div>
+            <button type="button" id="ux-quote-btn">報價單 <span id="ux-quote-badge">0</span></button>
+            <div class="ux-more-wrap">
+                <button type="button" id="ux-more-btn">更多 ⋯</button>
+                <div id="ux-more-menu">
+                    <button type="button" id="ux-menu-demo">載入示範</button>
+                    <button type="button" id="ux-menu-clear">清空重畫</button>
+                    <div class="ux-menu-sep"></div>
+                    <label class="ux-menu-item">上傳平面底圖
+                        <input type="file" id="ux-bg-upload-proxy" accept="image/*" hidden>
+                    </label>
+                    <div class="ux-menu-block">
+                        <label><input type="checkbox" id="ux-bg-edit"> 底圖調整／比例校正</label>
+                        <label>底圖縮放 <input type="range" id="ux-bg-scale" min="0.2" max="3" step="0.01" value="1"></label>
+                    </div>
+                    <div class="ux-menu-sep"></div>
+                    <button type="button" id="ux-menu-save-json">匯出佈局 JSON</button>
+                    <button type="button" id="ux-menu-load-json">匯入佈局 JSON</button>
+                    <button type="button" id="ux-menu-png-2d">匯出 2D 圖片</button>
+                    <button type="button" id="ux-menu-png-3d">3D 截圖</button>
+                    <button type="button" id="ux-menu-zip">下載設計檔 ZIP</button>
+                    <button type="button" id="ux-menu-reset-view">重設視角</button>
+                    <div class="ux-menu-sep"></div>
+                    <div class="ux-menu-block">
+                        <label><input type="checkbox" id="ux-show-walls-toggle" checked> 顯示牆壁</label>
+                        <label><input type="checkbox" id="ux-show-floors-toggle" checked> 顯示地板</label>
+                        <label><input type="checkbox" id="ux-show-ceilings-toggle" > 顯示天花板</label>
+                        <label><input type="checkbox" id="ux-show-grid-toggle" checked> 顯示格線</label>
+                    </div>
+                    <div class="ux-menu-sep"></div>
+                    <button type="button" id="ux-menu-help">使用說明</button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <div id="ux-camera-bar" role="group" aria-label="3D 相機">
+        <button type="button" id="ux-cam-bird" data-cam="bird" class="ux-active">鳥瞰</button>
+        <button type="button" id="ux-cam-indoor" data-cam="indoor">室內</button>
+        <button type="button" id="ux-cam-top" data-cam="top">俯視</button>
+        <button type="button" id="ux-cam-reset" data-cam="reset">重置</button>
+        <button type="button" id="ux-cam-walk" data-cam="walk">漫遊</button>
+        <label class="ux-wall-trans">牆面透明
+            <input type="range" id="ux-wall-opacity" min="0" max="100" value="100">
+            <span id="ux-wall-opacity-val">100%</span>
+        </label>
+    </div>
+    <div id="ux-quick-actions">
+        <button type="button" id="ux-qa-rotate">旋轉 90°</button>
+        <button type="button" id="ux-qa-mirror">鏡像翻轉</button>
+        <button type="button" id="ux-qa-snap">貼牆</button>
+        <button type="button" id="ux-qa-dup">複製</button>
+        <button type="button" id="ux-qa-del">刪除</button>
+    </div>
+    <div id="ux-draw-hint" hidden>點擊畫牆（自動吸附直角與端點），右鍵或 Esc 結束</div>
+    <div id="ux-wall-drag-readout" hidden></div>
+    <div id="ux-wall-length-editor" hidden>
+        <input type="number" id="ux-wall-length-input" min="40" step="1" aria-label="牆長公分">
+        <span>cm</span>
+    </div>
+    <button type="button" id="ux-inspector-chip" hidden>內容</button>
+
+    <footer id="ux-status-bar">
+        <span id="ux-status-area">尚未畫空間</span>
+        <span id="ux-status-hint">選取或拖曳家具到畫布</span>
+        <span class="ux-status-right">
+            <span id="ux-status-snap">吸附開</span>
+            <span id="ux-status-zoom">100%</span>
+            <button type="button" id="ux-fit-btn">適應畫面</button>
+        </span>
+    </footer>
+    <div id="ux-hint-bar" hidden>點擊或拖曳家具到畫布；點選物件可直接旋轉、縮放、靠牆對齊</div>
+
+    <div id="app-shell">
+    <aside id="left-rail" aria-label="設計工具箱">
+    <nav id="ux-icon-rail" aria-label="設計寶導覽">
+        <button type="button" data-rail="plan" class="ux-active"><span class="ux-rail-icon">⌂</span><span>戶型</span></button>
+        <button type="button" data-rail="cabinet"><span class="ux-rail-icon">▣</span><span>系統櫃</span></button>
+        <button type="button" data-rail="furniture"><span class="ux-rail-icon">▤</span><span>家具</span></button>
+        <button type="button" data-rail="toolbox"><span class="ux-rail-icon">⚒</span><span>工作箱</span></button>
+        <button type="button" data-rail="material"><span class="ux-rail-icon">◐</span><span>材質</span></button>
+        <button type="button" data-rail="light"><span class="ux-rail-icon">☼</span><span>燈光渲染</span></button>
+    </nav>
+    <div id="toolbox-window" class="floating-window">
+        <div class="window-header">
+            <span class="font-bold" id="ux-drawer-title">戶型</span>
+            <button id="toggle-toolbox-btn-header">✕</button>
+        </div>
+        <div class="ux-left-tabs ux-legacy-hidden" role="tablist">
+            <button type="button" data-ux-tab="space" class="ux-active">空間</button>
+            <button type="button" data-ux-tab="library">家具櫃體</button>
+            <button type="button" data-ux-tab="materials">材質</button>
+        </div>
+        <div class="flex border-b border-gray-200 bg-gray-50 ux-legacy-hidden">
+            <button id="tab-btn-settings" class="tab-btn flex-1">設定</button>
+            <button id="tab-btn-components" class="tab-btn flex-1">元件</button>
+        </div>
+        <div class="window-content">
+            <div class="ux-tab-panel ux-active" data-ux-panel="space">
+                <div class="ux-section-title">房間尺寸</div>
+                <div class="ux-room-size">
+                    <label>寬<button type="button" class="ux-step" data-room-step="w" data-dir="-1" aria-label="減少寬度">−</button><input type="number" id="ux-room-w" min="80" step="5" value="450"><button type="button" class="ux-step" data-room-step="w" data-dir="1" aria-label="增加寬度">+</button><span>cm</span></label>
+                    <label>深<button type="button" class="ux-step" data-room-step="d" data-dir="-1" aria-label="減少深度">−</button><input type="number" id="ux-room-d" min="80" step="5" value="360"><button type="button" class="ux-step" data-room-step="d" data-dir="1" aria-label="增加深度">+</button><span>cm</span></label>
+                    <label>樓高<button type="button" class="ux-step" data-room-step="h" data-dir="-1" aria-label="減少樓高">−</button><input type="number" id="ux-room-h" min="220" step="5" value="280"><button type="button" class="ux-step" data-room-step="h" data-dir="1" aria-label="增加樓高">+</button><span>cm</span></label>
+                </div>
+                <div class="ux-section-title">房型預設</div>
+                <div class="ux-preset-grid">
+                    <button type="button" data-room-preset="living">矩形客廳<br>450×360</button>
+                    <button type="button" data-room-preset="suite">套房<br>500×400</button>
+                    <button type="button" data-room-preset="long">長型空間<br>600×320</button>
+                    <button type="button" data-room-preset="lshape">L 型空間</button>
+                </div>
+                <div class="ux-section-title">空間工具</div>
+                <div class="ux-tool-grid">
+                    <button type="button" id="ux-tool-select" class="ux-active">選取 / 移動</button>
+                    <button type="button" id="ux-draw-wall">畫牆</button>
+                    <button type="button" id="ux-add-door">加門</button>
+                    <button type="button" id="ux-add-window">加窗</button>
+                    <button type="button" id="ux-add-column">結構柱</button>
+                </div>
+                <div class="ux-section-title">門窗隔間</div>
+                <div id="ux-plan-openings" class="ux-library-grid ux-opening-grid"></div>
+                <div class="ux-section-title">底圖匯入</div>
+                <div class="ux-trace-panel">
+                    <button type="button" id="ux-trace-upload">上傳平面圖</button>
+                    <label>透明度 <input type="range" id="ux-trace-opacity" min="10" max="100" value="55"><span id="ux-trace-opacity-val">55%</span></label>
+                    <label>比例校正 <input type="range" id="ux-trace-scale" min="0.2" max="3" step="0.01" value="1"><span id="ux-trace-scale-val">100%</span></label>
+                    <label class="ux-trace-edit"><input type="checkbox" id="ux-trace-edit"> 拖曳底圖校正位置</label>
+                </div>
+            </div>
+            <div class="ux-tab-panel" data-ux-panel="library">
+                <input id="ux-library-search" type="search" placeholder="搜尋櫃體或家具">
+                <p id="ux-library-hint" class="ux-library-hint">點擊或拖曳至畫布新增</p>
+                <div id="ux-furn-cats" class="ux-furn-cats" hidden>
+                    <button type="button" data-furn-cat="全部" class="ux-active">全部</button>
+                    <button type="button" data-furn-cat="客廳">客廳</button>
+                    <button type="button" data-furn-cat="臥室">臥室</button>
+                    <button type="button" data-furn-cat="餐廚">餐廚</button>
+                    <button type="button" data-furn-cat="書房">書房</button>
+                    <button type="button" data-furn-cat="衛浴">衛浴</button>
+                    <button type="button" data-furn-cat="家電">家電</button>
+                    <button type="button" data-furn-cat="軟裝燈飾">軟裝燈飾</button>
+                </div>
+                <div id="ux-cab-cats" class="ux-furn-cats ux-cab-cats" hidden>
+                    <button type="button" data-cab-cat="全部" class="ux-active">全部</button>
+                    <button type="button" data-cab-cat="玄關">玄關</button>
+                    <button type="button" data-cab-cat="客餐廳">客餐廳</button>
+                    <button type="button" data-cab-cat="臥室">臥室</button>
+                    <button type="button" data-cab-cat="廚房收納">廚房收納</button>
+                    <button type="button" data-cab-cat="門窗隔間">門窗隔間</button>
+                </div>
+                <div class="ux-glb-import-row">
+                    <button type="button" id="ux-import-glb">匯入 .GLB 模型</button>
+                    <input type="file" id="ux-import-glb-file" accept=".glb,model/gltf-binary" hidden>
+                </div>
+                <details id="ux-combo-block" open>
+                    <summary class="ux-section-title">一鍵組合套餐</summary>
+                    <div id="ux-combo-list" class="ux-combo-list"></div>
+                </details>
+                <div id="tab-content-components">
+                    <div id="cabinet-components" class="ux-library-grid"></div>
+                </div>
+            </div>
+            <div class="ux-tab-panel" data-ux-panel="materials">
+                <div class="ux-section-title">櫃體／板材</div>
+                <div class="ux-swatch-grid" id="ux-cabinet-finishes">
+                    <button type="button" class="ux-swatch" data-finish="oak" data-finish-scope="cabinet"><span class="ux-swatch-chip" style="background:#d7b48a"></span><span>淺橡木</span></button>
+                    <button type="button" class="ux-swatch" data-finish="walnut" data-finish-scope="cabinet"><span class="ux-swatch-chip" style="background:#6b4226"></span><span>胡桃木</span></button>
+                    <button type="button" class="ux-swatch" data-finish="white" data-finish-scope="cabinet"><span class="ux-swatch-chip" style="background:#f3f4f6;border-bottom:1px solid #e5e7eb"></span><span>白色板材</span></button>
+                    <button type="button" class="ux-swatch" data-finish="gray" data-finish-scope="cabinet"><span class="ux-swatch-chip" style="background:#9ca3af"></span><span>灰色板材</span></button>
+                </div>
+                <div class="ux-section-title" style="margin-top:14px">牆面</div>
+                <div class="ux-swatch-grid" id="ux-wall-finishes">
+                    <button type="button" class="ux-swatch" data-wall-finish="plaster"><span class="ux-swatch-chip" style="background:#f3efe8"></span><span>暖白牆</span></button>
+                    <button type="button" class="ux-swatch" data-wall-finish="warm"><span class="ux-swatch-chip" style="background:#e7d7c5"></span><span>奶茶牆</span></button>
+                    <button type="button" class="ux-swatch" data-wall-finish="gray"><span class="ux-swatch-chip" style="background:#d5d8dc"></span><span>淺灰牆</span></button>
+                    <button type="button" class="ux-swatch" data-wall-finish="sage"><span class="ux-swatch-chip" style="background:#d5ddd4"></span><span>鼠尾草</span></button>
+                </div>
+                <div class="ux-section-title" style="margin-top:14px">檯面</div>
+                <div class="ux-swatch-grid" id="ux-counter-finishes">
+                    <button type="button" class="ux-swatch" data-counter-finish="stone"><span class="ux-swatch-chip" style="background:#f4f0e8"></span><span>淺色石材</span></button>
+                    <button type="button" class="ux-swatch" data-counter-finish="walnut"><span class="ux-swatch-chip" style="background:#8a5a32"></span><span>胡桃檯面</span></button>
+                    <button type="button" class="ux-swatch" data-counter-finish="white"><span class="ux-swatch-chip" style="background:#f8fafc;border-bottom:1px solid #e5e7eb"></span><span>白色檯面</span></button>
+                    <button type="button" class="ux-swatch" data-counter-finish="gray"><span class="ux-swatch-chip" style="background:#9ca3af"></span><span>灰石檯面</span></button>
+                </div>
+                <div class="ux-section-title" style="margin-top:14px">地板</div>
+                <div class="ux-swatch-grid">
+                    <button type="button" class="ux-swatch" data-finish="oak" data-finish-scope="floor"><span class="ux-swatch-chip" style="background:#d7bc96"></span><span>自然淺橡木寬板</span></button>
+                    <button type="button" class="ux-swatch" data-finish="herringbone" data-finish-scope="floor"><span class="ux-swatch-chip" style="background:#d8c2a4"></span><span>人字拼木地板</span></button>
+                    <button type="button" class="ux-swatch" data-finish="walnut" data-finish-scope="floor"><span class="ux-swatch-chip" style="background:#8a6244"></span><span>胡桃木</span></button>
+                    <button type="button" class="ux-swatch" data-finish="tile" data-finish-scope="floor"><span class="ux-swatch-chip" style="background:#eceae6"></span><span>淺灰霧面磁磚</span></button>
+                    <button type="button" class="ux-swatch" data-finish="gray" data-finish-scope="floor"><span class="ux-swatch-chip" style="background:#c8c4be"></span><span>微水泥 / 清水模</span></button>
+                    <button type="button" class="ux-swatch" data-finish="marble" data-finish-scope="floor"><span class="ux-swatch-chip" style="background:#f3f0ea"></span><span>柔和石紋大理石</span></button>
+                </div>
+            </div>
+
+
+            <div class="ux-tab-panel" data-ux-panel="light">
+                <div class="ux-section-title">燈光心情</div>
+                <div class="ux-light-grid">
+                    <button type="button" data-light="daylight">明亮日光</button>
+                    <button type="button" data-light="warm" class="ux-active">溫馨暖光</button>
+                    <button type="button" data-light="night">柔和夜燈</button>
+                </div>
+                <div class="ux-slider-row">
+                    <span>牆面透明</span>
+                    <input type="range" id="ux-light-wall-opacity" min="0" max="100" value="100">
+                    <span id="ux-light-wall-opacity-val">100%</span>
+                </div>
+                <label class="ux-trace-edit"><input type="checkbox" id="ux-ceiling-toggle"> 顯示天花板</label>
+                <label class="ux-trace-edit"><input type="checkbox" id="ux-cutaway-toggle" checked> 近牆剖切</label>
+                <label class="ux-trace-edit"><input type="checkbox" id="ux-hq-lighting"> 高畫質光影 (SSAO)</label>
+                <div class="ux-section-title">相機</div>
+                <div class="ux-tool-grid">
+                    <button type="button" data-light-cam="bird">鳥瞰</button>
+                    <button type="button" data-light-cam="indoor">室內</button>
+                    <button type="button" data-light-cam="top">俯視</button>
+                    <button type="button" data-light-cam="walk">漫遊</button>
+                </div>
+                <button type="button" id="ux-photoreal-open" class="ux-render-export">擬真渲染</button>
+                <button type="button" id="ux-render-export" class="ux-render-export">一鍵效果圖出圖</button>
+            </div>
+
+            <div id="tab-content-settings" class="ux-tab-panel ux-toolbox-panel" data-ux-panel="toolbox">
+                <div class="ux-toolbox-block">
+                    <h2 class="ux-section-title">底圖匯入</h2>
+                    <input type="file" id="bg-upload" accept="image/*" class="text-xs w-full mb-2" />
+                    <label class="flex items-center gap-2 mb-2 text-xs font-bold text-red-600">
+                        <input type="checkbox" id="bg-edit-mode"> 底圖調整模式
+                    </label>
+                    <div id="bg-controls" class="opacity-50 pointer-events-none transition-opacity duration-200">
+                        <div class="flex items-center gap-2">
+                            <input type="range" id="bg-scale" min="0.2" max="3.0" step="0.01" value="1.0" class="flex-1 h-2">
+                            <input type="number" id="bg-scale-num" min="0.2" max="3.0" step="0.01" value="1.0" class="w-16 text-xs border rounded text-center">
+                        </div>
+                    </div>
+                </div>
+                <div class="ux-toolbox-block">
+                    <h2 class="ux-section-title">工程標註</h2>
+                    <button id="add-annotation-btn" class="w-full py-1.5 bg-orange-500 text-white rounded hover:bg-orange-600 text-xs mb-2">新增工程項目 (如:拆除)</button>
+                    <div class="mt-2 border-t border-orange-200 pt-2">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-gray-700">分類圖層</span>
+                            <span class="space-x-2">
+                                <button type="button" id="layer-show-all-btn" class="text-[10px] text-blue-600 hover:underline">全開</button>
+                                <button type="button" id="layer-hide-all-btn" class="text-[10px] text-gray-500 hover:underline">全關</button>
+                            </span>
+                        </div>
+                        <div id="layer-visibility-list" class="space-y-1 max-h-36 overflow-y-auto">
+                            <p class="text-[10px] text-gray-400">載入元件後顯示分類</p>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label class="text-xs font-bold text-gray-700">施工面積（選填）</label>
+                        <input type="text" id="construction-area" class="w-full text-xs border rounded p-1 mt-1" placeholder="例：全室保護、約 12 坪（僅備註／匯出用，未自動連動計價）">
+                    </div>
+                </div>
+                <div class="ux-toolbox-block">
+                    <h2 class="ux-section-title">區域繪製</h2>
+                    <div class="grid grid-cols-3 gap-2 mb-2">
+                        <button id="draw-ceiling-btn" class="w-full py-1.5 bg-purple-600 text-white rounded hover:bg-purple-700 text-xs">繪製天花板</button>
+                        <button id="draw-floor-btn" class="w-full py-1.5 bg-amber-500 text-white rounded hover:bg-amber-600 text-xs">繪製地板</button>
+                        <button id="draw-wall-btn" class="w-full py-1.5 bg-gray-600 text-white rounded hover:bg-gray-700 text-xs">繪製牆壁</button>
+                    </div>
+                    <div class="mt-2">
+                        <label class="text-xs font-bold text-gray-700">牆壁厚度 (cm):</label>
+                        <input type="number" id="wall-thickness-input" value="15" min="5" max="50" class="w-full text-xs border rounded p-1 mt-1">
+                    </div>
+                    <div class="space-y-1 mt-3">
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-700"><input type="checkbox" id="show-ceilings-toggle" > 顯示天花板區域</label>
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-700"><input type="checkbox" id="show-floors-toggle" checked> 顯示地板區域</label>
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-700"><input type="checkbox" id="show-walls-toggle" checked> 顯示牆壁結構</label>
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-700"><input type="checkbox" id="lock-walls-toggle"> 鎖定牆壁 (不可選取)</label>
+                        <label class="flex items-center gap-2 text-xs font-bold text-purple-800 mt-1"><input type="checkbox" id="lock-drawn-areas"> 鎖定繪圖 (不可選取)</label>
+                    </div>
+                </div>
+                <div class="ux-toolbox-block">
+                    <h2 class="ux-section-title">佈局存檔</h2>
+                    <button type="button" id="load-3d-demo-btn" class="w-full py-1.5 mb-2 bg-gray-900 text-white rounded hover:bg-black text-xs">載入 3D 示範佈局</button>
+                    <button type="button" id="ux-toolbox-clear" class="w-full py-1.5 mb-2 bg-white border border-gray-300 rounded text-xs font-bold">清空重畫</button>
+                    <div class="grid grid-cols-1 gap-2 text-xs">
+                        <button id="save-canvas-as-image-btn" class="w-full py-1.5 bg-yellow-600 text-white rounded hover:bg-yellow-700">另存圖片 (PNG)</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="save-layout-btn" class="w-full py-1.5 bg-yellow-200 text-yellow-800 rounded hover:bg-yellow-300">儲存佈局 (.json)</button>
+                            <label id="layout-upload-label" title="請選擇 .json 格式的佈局檔案 (若為 ZIP 請先解壓縮)" class="w-full py-1.5 bg-yellow-200 text-yellow-800 rounded hover:bg-yellow-300 text-center cursor-pointer">載入佈局 (.json)</label>
+                            <input type="file" id="layout-upload" accept=".json" class="hidden">
+                        </div>
+                    </div>
+                </div>
+                <div class="ux-toolbox-block">
+                    <h2 class="ux-section-title">畫布與工作區</h2>
+                    <label for="ui-layout-mode-select" class="text-xs font-bold text-gray-700">工具箱／預算視窗</label>
+                    <select id="ui-layout-mode-select" class="w-full text-xs border rounded p-1.5 mt-1 mb-1 bg-white">
+                        <option value="dock-both">兩者固定：左工具箱、右預算（預設）</option>
+                        <option value="dock-tb-float-bi">工具箱固定左欄、預算浮動</option>
+                        <option value="float-tb-dock-bi">工具箱浮動、預算固定右欄</option>
+                        <option value="float-both">兩者皆浮動（標題列可拖曳）</option>
+                    </select>
+                    <div class="mt-2">
+                        <label for="workspace-size-select" class="text-xs font-bold text-gray-700">畫布邊長（與圖上 cm 比例一致）</label>
+                        <select id="workspace-size-select" class="w-full text-xs border rounded p-1.5 mt-1 bg-white">
+                            <option value="2000">2000（預設）</option>
+                            <option value="2400">2400</option>
+                            <option value="2600">2600</option>
+                            <option value="3000">3000</option>
+                            <option value="3500">3500</option>
+                        </select>
+                    </div>
+                    <div class="mt-2">
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-700">
+                            <input type="checkbox" id="show-grid-toggle" checked> 顯示背景格線（50cm，僅視覺）
+                        </label>
+                        <label for="snap-grid-step-select" class="text-xs font-bold text-gray-700 mt-2 block">拖曳格線吸附步距 (cm)</label>
+                        <select id="snap-grid-step-select" class="w-full text-xs border rounded p-1.5 mt-1 bg-white">
+                            <option value="2">2（預設，與現行相同）</option>
+                            <option value="5">5</option>
+                            <option value="10">10</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ux-toolbox-block">
+                    <h2 class="ux-section-title">門窗隔間</h2>
+                    <div class="ux-furn-cats" id="ux-toolbox-open-cats">
+                        <button type="button" data-toolbox-open="全部" class="ux-active">全部</button>
+                        <button type="button" data-toolbox-open="門窗隔間">門窗隔間</button>
+                    </div>
+                    <div id="ux-toolbox-openings" class="ux-library-grid ux-opening-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </aside>
+
+    <!-- 畫布（主工作區）：置於左欄工具箱與右欄預算之間 -->
+    <main id="canvas-wrapper">
+        <!-- [新增] 工作區說明與快捷鍵提示 -->
+        <div id="canvas-header"
+            style="position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(to right, #f3f4f6, #ffffff); border-bottom: 1px solid #e5e7eb; padding: 12px 20px; z-index: 50; font-size: 12px; color: #4b5563;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div><strong id="canvas-size-label">📐 工作區：2000cm × 2000cm</strong></div>
+                <div style="display: flex; gap: 20px;">
+                    <span><strong>快捷鍵：</strong> R=旋轉 | D=刪除 | Ctrl+Z=復原 | Ctrl+Y=重做 | ↑↓←→=移動</span>
+                </div>
+            </div>
+        </div>
+        <div id="design-canvas" tabindex="-1" style="margin-top: 50px; outline: none;">
+            <div id="bg-layer"><img id="bg-img" draggable="false" style="display:none;"></div>
+            <!-- [新增] 用於永久顯示已繪製區域的 SVG 圖層 -->
+            <!-- [您的要求] 新增繪圖預覽圖層 -->
+            <svg id="drawing-preview-layer"
+                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 99; pointer-events: none; display: none;">
+                <polygon id="drawing-preview-polygon" fill="rgba(59, 130, 246, 0.3)" stroke="rgba(59, 130, 246, 0.8)"
+                    stroke-width="2" stroke-dasharray="5,5" />
+                <line id="drawing-preview-guide" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="8 6"
+                    style="display: none; pointer-events: none;" />
+                <polyline id="drawing-preview-polyline" fill="none" stroke="#1d4ed8" stroke-width="10"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                <!-- [您的要求] 新增：繪圖時顯示的頂點標記 -->
+                <g id="drawing-preview-vertices"></g>
+                <circle id="drawing-preview-snap" r="8" fill="#ffffff" stroke="#1d4ed8" stroke-width="3"
+                    style="display: none; pointer-events: none;" />
+                <text id="drawing-preview-segment-label" fill="#1e3a8a" font-size="16" font-weight="800"
+                    text-anchor="middle" style="display: none; pointer-events: none;"></text>
+            </svg>
+            <!-- [您的要求] 核心修正：將繪圖圖層的 pointer-events 徹底設為 none，避免攔截事件 -->
+            <svg id="drawn-areas-layer"
+                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none;"></svg>
+            <!-- [新增] 工程標註圖層 (獨立圖層) -->
+            <div id="annotation-layer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none;"></div>
+            <svg id="ux-guide-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="grid-layer"></div>
+            <!-- [您的要求] 新增：畫布浮水印 (預設隱藏) -->
+            <div id="canvas-watermark" class="absolute inset-0 flex items-center justify-center pointer-events-none"
+                style="display: none; z-index: 999;">
+                <span class="text-9xl font-black text-gray-500 opacity-10 -rotate-45">添心設計</span>
+            </div>
+        </div>
+    </main>
+
+    <aside id="right-rail" aria-label="預算與估價">
+    <div id="info-window" class="floating-window">
+
+        <div class="window-header">
+            <span class="font-bold">內容</span>
+            <button id="toggle-info-btn-header">✕</button>
+        </div>
+        <div class="window-content">
+            <div id="ux-room-summary">
+                <h3>空間摘要</h3>
+                <div class="ux-stat-row"><span>面積</span><strong id="ux-sum-area">尚未畫空間</strong></div>
+                <div class="ux-stat-row"><span>櫃體家具</span><strong id="ux-sum-cabs">0 件</strong></div>
+                <div class="ux-stat-row"><span>預估金額</span><strong id="ux-sum-price">$0</strong></div>
+            </div>
+            <div class="ux-inspector-block" id="ux-idle-actions">
+                <div class="ux-slider-row">
+                    <span>牆面透明</span>
+                    <input type="range" id="dp-wall-opacity" min="0" max="100" value="100">
+                    <span id="dp-wall-opacity-val">100%</span>
+                </div>
+                <div class="ux-slider-row">
+                    <span>樓板</span>
+                    <input type="range" id="dp-floor-opacity" min="0" max="100" value="100">
+                    <span id="dp-floor-opacity-val">100%</span>
+                </div>
+                <div class="ux-action-row" style="grid-template-columns:1fr 1fr">
+                    <button type="button" id="ux-load-demo">載入示範</button>
+                    <button type="button" id="ux-clear-layout">清空重畫</button>
+                </div>
+            </div>
+            <div class="dp-inspector-block" id="dp-walk-controls" hidden>
+                <h3>室內走動</h3>
+                <div class="dp-slider-row">
+                    <span>眼高</span>
+                    <input type="range" id="dp-eye-height" min="120" max="180" value="160">
+                    <span id="dp-eye-height-val">160 cm</span>
+                </div>
+            </div>
+            <div id="ux-selected-extra" class="ux-inspector-block" style="display:none">
+                <h3 id="ux-sel-name">已選物件</h3>
+                <div class="ux-dim-grid">
+                    <div><label>寬 W</label><input type="number" id="ux-dim-w" min="10"></div>
+                    <div><label>深 D</label><input type="number" id="ux-dim-d" min="10"></div>
+                    <div><label>高 H</label><input type="number" id="ux-dim-h" min="10"></div>
+                </div>
+                <div class="ux-slider-row">
+                    <span>旋轉</span>
+                    <input type="range" id="ux-dim-rot" min="0" max="359" value="0">
+                    <span>°</span>
+                </div>
+                <div class="ux-swatch-grid" id="ux-mat-swatches">
+                    <button type="button" class="ux-swatch" data-finish="oak" data-finish-scope="selected"><span class="ux-swatch-chip" style="background:#d7b48a"></span><span>淺橡</span></button>
+                    <button type="button" class="ux-swatch" data-finish="walnut" data-finish-scope="selected"><span class="ux-swatch-chip" style="background:#6b4226"></span><span>胡桃</span></button>
+                    <button type="button" class="ux-swatch" data-finish="white" data-finish-scope="selected"><span class="ux-swatch-chip" style="background:#f3f4f6"></span><span>白</span></button>
+                    <button type="button" class="ux-swatch" data-finish="gray" data-finish-scope="selected"><span class="ux-swatch-chip" style="background:#9ca3af"></span><span>灰</span></button>
+                </div>
+                <div id="ux-cabinet-style-block" hidden>
+                    <div class="ux-section-title">門片與把手樣式</div>
+                    <select id="ux-cabinet-style" aria-label="門片與把手樣式">
+                        <option value="push">平板無把手（拍拍手）</option>
+                        <option value="black">霧黑長把手</option>
+                        <option value="champagne">香檳金拉手</option>
+                        <option value="glass">鋁框茶玻門</option>
+                        <option value="slat">木格柵門</option>
+                    </select>
+                    <label class="ux-trace-edit"><input type="checkbox" id="ux-cabinet-led"> 層板暖光 LED 燈條</label>
+                </div>
+                <div class="ux-section-title">替換款式</div>
+                <select id="ux-replace-select" aria-label="替換款式"></select>
+                <div class="ux-action-row" style="grid-template-columns:1fr">
+                    <button type="button" id="ux-replace-glb">替換 .GLB</button>
+                    <input type="file" id="ux-replace-glb-file" accept=".glb,model/gltf-binary" hidden>
+                </div>
+                <div class="ux-action-row">
+                    <button type="button" id="ux-act-rot-ccw">旋轉 -90°</button>
+                    <button type="button" id="ux-act-rot">旋轉 +90°</button>
+                    <button type="button" id="ux-act-dup">複製</button>
+                </div>
+                <div class="ux-action-row">
+                    <button type="button" id="ux-act-mirror">鏡像翻轉</button>
+                    <button type="button" id="ux-act-snap">貼牆</button>
+                    <button type="button" id="ux-act-replace">替換款式</button>
+                </div>
+                <div class="ux-action-row" style="grid-template-columns:1fr">
+                    <button type="button" id="ux-act-delete">刪除</button>
+                </div>
+            </div>
+            <!-- 已選取元件資訊 -->
+            <div id="selected-info" class="bg-white p-3 rounded border mb-3" style="display:none;">
+                <div class="flex justify-between items-center mb-2">
+                    <p id="selected-name" class="font-bold text-sm"></p>
+                    <!-- [您的要求] 新增操作按鈕 -->
+                    <div id="selected-cab-actions" class="flex gap-2">
+                        <button id="selected-layer-up-btn" title="上移一層"
+                            class="p-1.5 bg-gray-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs hover:bg-gray-600">↑</button>
+                        <button id="selected-layer-down-btn" title="下移一層"
+                            class="p-1.5 bg-gray-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs hover:bg-gray-600">↓</button>
+                        <button id="selected-group-btn" title="群組 (Ctrl+G)" style="display:none"
+                            class="p-1.5 bg-indigo-500 text-white rounded-full h-7 px-2 flex items-center justify-center text-xs hover:bg-indigo-600">群組</button>
+                        <button id="selected-ungroup-btn" title="取消群組 (Ctrl+Shift+G)" style="display:none"
+                            class="p-1.5 bg-indigo-400 text-white rounded-full h-7 px-2 flex items-center justify-center text-xs hover:bg-indigo-500">解群</button>
+                        <button id="selected-rotate-btn" title="旋轉 (R)"
+                            class="p-1.5 bg-blue-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs hover:bg-blue-600">↻</button>
+                        <button id="selected-mirror-btn" title="鏡像 (M)"
+                            class="p-1.5 bg-purple-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs hover:bg-purple-600">⇄</button>
+                        <button id="selected-duplicate-btn" title="複製 (Ctrl+D)"
+                            class="p-1.5 bg-green-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs hover:bg-green-600">❏</button>
+                        <button id="selected-delete-btn" title="刪除 (D)"
+                            class="p-1.5 bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs hover:bg-red-600">✕</button>
+                    </div>
+                </div>
+
+                <!-- [新增] 分類群組選擇 -->
+                <div class="mb-2">
+                    <label class="text-xs text-gray-600">分類群組</label>
+                    <input type="text" id="selected-group-input" list="group-options" class="w-full text-xs border rounded p-1 mt-1 font-bold text-gray-700" placeholder="選擇或輸入分類">
+                    <datalist id="group-options">
+                        <option value="拆除工程">
+                        <option value="水電工程">
+                        <option value="木作工程">
+                        <option value="油漆工程">
+                        <option value="泥作工程">
+                        <option value="地板工程">
+                        <option value="玻璃工程">
+                        <option value="門窗工程">
+                        <option value="其他工程">
+                    </datalist>
+                </div>
+
+                <div class="mb-2">
+                    <label for="selected-model3d-kind" class="text-xs text-gray-600">3D 類型</label>
+                    <select id="selected-model3d-kind" class="w-full text-xs border rounded p-1 mt-1">
+                        <option value="auto">自動判斷</option>
+                        <option value="cabinet">櫃體／家具</option>
+                        <option value="door">門</option>
+                        <option value="window">窗</option>
+                        <option value="wallSegment">牆片</option>
+                        <option value="ignore">3D 不顯示</option>
+                    </select>
+                    <p class="text-[10px] text-gray-500 mt-0.5">分類不明時可手動指定；門／窗會在牆上開洞。</p>
+                </div>
+
+                <!-- 透明度控制 -->
+                <div class="mb-2">
+                    <label class="text-xs text-gray-600">透明度: <span id="opacity-value">80%</span></label>
+                    <input type="range" id="opacity-slider" min="0" max="100" value="80" class="w-full h-2">
+                </div>
+
+                <!-- [您的要求] 新增可直接輸入的尺寸欄位 -->
+                <div id="selected-size-inputs" class="grid grid-cols-2 gap-2 mb-2">
+                    <div>
+                        <label for="selected-width" class="text-xs text-gray-600">寬度 (cm)</label>
+                        <input type="number" id="selected-width" class="w-full text-xs border rounded p-1 mt-1">
+                    </div>
+                    <div>
+                        <label for="selected-height" class="text-xs text-gray-600">深度 (cm)</label>
+                        <input type="number" id="selected-height" class="w-full text-xs border rounded p-1 mt-1">
+                    </div>
+                </div>
+                
+                <!-- [修改] 才數計價改為直接輸入才數 -->
+                <div id="selected-cai-wrapper" class="mb-2" style="display:none;">
+                    <label for="selected-cai-qty" class="text-xs text-gray-600">才數 <span class="text-red-500 font-bold">*直接輸入</span></label>
+                    <input type="number" id="selected-cai-qty" class="w-full text-xs border rounded p-1 mt-1">
+                </div>
+                
+                <!-- [新增] 副屬性設定區 (由 Sheet 定義) -->
+                <div id="selected-addons" class="mb-2 border-t border-gray-100 pt-2 mt-2" style="display:none;"></div>
+
+                <p id="selected-price" class="text-xs text-gray-600 mb-2"></p>
+
+                <!-- 備註 -->
+                <div class="mt-2">
+                    <label class="text-xs font-bold text-gray-700">備註:</label>
+                    <textarea id="note-input" class="w-full text-xs border rounded p-1 mt-1" rows="2"
+                        placeholder="輸入備註..."></textarea>
+                </div>
+            </div>
+
+            <!-- 總金額 -->
+            <div class="bg-white p-3 rounded border mb-3">
+                <p class="text-xs text-gray-500 text-center">總金額</p>
+                <p id="total-price-display" class="text-2xl font-bold text-blue-600 text-center">$0</p>
+                <button id="show-budget-modal-btn"
+                    class="w-full mt-2 py-1 bg-gray-100 text-xs rounded hover:bg-gray-200">查看明細</button>
+            </div>
+
+        </div>
+    </div>
+    </aside>
+    </div>
+
+    <!-- 最小化列 -->
+    <div id="minimized-bar">
+        <!-- [v8.11 修復] 將縮放控制整合進最小化列，避免被遮擋 -->
+        <div class="lp-zoom-cluster flex bg-white rounded-md shadow border overflow-hidden mr-1 shrink-0">
+            <button id="zoom-out-btn" class="w-6 h-6 flex items-center justify-center hover:bg-gray-100 border-r text-gray-600"
+                title="縮小 (Ctrl+滾輪)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                </svg>
+            </button>
+            <span id="zoom-level-display"
+                class="w-9 flex items-center justify-center text-[10px] font-mono bg-gray-50 border-r leading-none">100%</span>
+            <button id="zoom-in-btn" class="w-6 h-6 flex items-center justify-center hover:bg-gray-100 border-r text-gray-600"
+                title="放大 (Ctrl+滾輪)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+            </button>
+            <button id="zoom-reset-btn" class="w-6 h-6 flex items-center justify-center hover:bg-gray-100 text-[10px] font-semibold text-gray-600"
+                title="重置比例">R</button>
+        </div>
+
+        <button id="toggle-toolbox-btn" class="toggle-btn">🛠️ 工具箱</button>
+        <button id="toggle-info-btn" class="toggle-btn">💰 預算</button>
+        <button id="toggle-3d-view-btn" class="toggle-btn" title="將牆體與櫃體以 3D 預覽（不影響 2D 編輯）">🧊 3D 檢視</button>
+        <!-- [新增] LINE 聯繫按鈕 -->
+        <button id="contact-designer-btn" class="contact-btn">💬 聯繫設計師</button>
+        <!-- [修改] 復原/重做按鈕：只顯示符號，放在下載按鈕左側 -->
+        <button id="undo-btn" class="toggle-btn" title="復原 (Ctrl+Z)" disabled>↶</button>
+        <button id="redo-btn" class="toggle-btn" title="重做 (Ctrl+Y)" disabled>↷</button>
+        <!-- [新增] 下載設計檔案按鈕 -->
+        <button id="download-design-files-btn" class="toggle-btn" title="下載設計圖面、佈局檔案和預算 (ZIP)">📥 下載檔案 (ZIP)</button>
+        <!-- [新增] 說明按鈕 (修改文字) -->
+        <button id="help-btn" class="toggle-btn font-bold text-blue-600" title="操作說明">使用說明</button>
+    </div>
+
+    <!-- [修正] 將提示文字移出畫布，避免隨畫布縮放 -->
+    <div id="canvas-placeholder">
+        <p id="canvas-placeholder-size" class="text-lg font-bold">2000cm x 2000cm 工作區</p>
+        <p class="text-sm mt-2">快捷鍵: R=旋轉 | D=刪除 | 方向鍵=移動</p>
+    </div>
+
+    <!-- 預算 Modal -->
+    <div id="budget-modal" class="modal">
+        <div class="modal-content relative">
+            <span id="budget-modal-close-btn" class="absolute top-2 right-4 text-2xl cursor-pointer">&times;</span>
+            <h2 class="text-xl font-bold mb-4">📊 預算明細</h2>
+            <!-- [您的要求] 新增：報價單浮水印 (僅在列印時顯示) -->
+            <div class="print-watermark absolute inset-0 hidden items-center justify-center pointer-events-none z-0">
+                <span class="text-8xl font-black text-gray-500 opacity-10 -rotate-45">添心設計</span>
+            </div>
+
+            <!-- [修正] 加入 ID 以便 CSS @media print 控制展開 -->
+            <div id="budget-table-container" class="overflow-auto max-h-[34vh]">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-gray-50 uppercase text-xs">
+                        <!-- [您的要求] 調整報價單欄位 -->
+                        <tr>
+                            <th class="px-2 py-2 w-12">項次</th>
+                            <th class="px-2 py-2">項目</th>
+                            <th class="px-2 py-2 w-16 text-center">單位</th>
+                            <th class="px-2 py-2 w-16">數量</th>
+                            <th class="px-2 py-2 w-24 text-right">總價</th>
+                            <th class="px-2 py-2">備註</th>
+                        </tr>
+                    </thead>
+                    <tbody id="budget-table-body"></tbody>
+                    <tfoot>
+                        <tr class="font-bold bg-gray-50">
+                            <td colspan="4" class="px-2 py-2 text-right">未稅工程合計</td>
+                            <td class="px-2 py-2 text-right text-blue-600" id="modal-total-price">$0</td>
+                            <td id="modal-untaxed-price" hidden>$0</td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" class="px-2 py-2 text-right">5%發票稅</td>
+                            <td class="px-2 py-2 text-right" id="modal-tax-price">$0</td>
+                            <td></td>
+                        </tr>
+                        <tr class="font-bold">
+                            <td colspan="4" class="px-2 py-2 text-right">含稅合計</td>
+                            <td class="px-2 py-2 text-right" id="modal-taxed-price">$0</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div id="tanxin-quote-picker" class="tanxin-quote-picker"></div>
+            <p class="mt-2 text-xs text-gray-500">以上價格為現金未稅價，5%營業稅金外加</p>
+            <!-- [您的要求] 新增報價單警語 -->
+            <div class="mt-4 text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
+                <strong>免責聲明：</strong>
+                此報價單僅為根據當前設計所做的初步估算，僅供參考。實際費用可能因現場狀況、材料選擇、施工工法及各家施工廠商報價而有所差異，最終價格以簽訂之正式工程合約為準。
+            </div>
+            <!-- [修正] 加入 ID 以便列印時隱藏 -->
+            <div id="budget-action-buttons" class="mt-6 flex flex-wrap justify-end gap-2 items-center">
+                <button id="budget-edit-toggle-btn" type="button"
+                    class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">編輯報價</button>
+                <button id="budget-reset-auto-btn" type="button"
+                    class="budget-edit-only bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded text-sm hover:bg-amber-200">還原自動計算</button>
+                <button id="print-budget-btn" class="bg-gray-600 text-white px-3 py-1 rounded text-sm hover:bg-gray-700">列印 / 儲存 PDF</button>
+                <button id="export-csv-btn"
+                    class="bg-green-700 text-white px-3 py-1 rounded text-sm hover:bg-green-800">匯出 CSV</button>
+                <button id="export-quote-json-btn" type="button"
+                    class="bg-slate-700 text-white px-3 py-1 rounded text-sm hover:bg-slate-800">匯出 JSON</button>
+                <button id="export-quote-draft-btn" type="button"
+                    class="bg-teal-700 text-white px-3 py-1 rounded text-sm hover:bg-teal-800 lp-preview-gated"
+                    title="產生 BudgetWeb 相容草稿（不寫入雲端）">匯出報價明細</button>
+            </div>
+            <p class="budget-edit-only mt-2 text-xs text-gray-500">編輯模式：可改項目、數量、總價、備註；按 ✕ 可隱藏該列。修改會隨佈局一起儲存。</p>
+            <!-- [新增] 諮詢詳細報價區塊 -->
+            <div class="mt-6 border-t pt-4">
+                <div class="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-4">
+                    <h3 class="font-bold text-green-800 mb-2">📞 需要詳細報價？</h3>
+                    <p class="text-sm text-gray-700 mb-3">以上報價為根據目前設計的初步估算。若需更精準的報價、材料選項或專業建議，歡迎與我們聯繫進行面對面諮詢。</p>
+                    <button id="modal-contact-line-btn" class="w-full contact-btn text-sm py-2">🟢 加入 LINE
+                        諮詢詳細方案</button>
+                </div>
+            </div>
+            <!-- [新增] 發送設計檔案區塊 -->
+            <div class="mt-4 border-t pt-4">
+                <div class="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4">
+                    <h3 class="font-bold text-blue-800 mb-2">📥 發送設計檔案給設計師</h3>
+                    <p class="text-sm text-gray-700 mb-3">下載您的設計圖面、佈局檔案和預算明細，然後透過 Email 發送給我們，以便獲得更詳細的設計建議和施工報價。</p>
+                    <button id="modal-download-design-files-btn"
+                        class="w-full bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">📥
+                        下載所有檔案</button>
+                    <p class="text-xs text-gray-500 mt-2">📧 寄送至: <strong>tanxintainan002@gmail.com</strong></p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- [新增] 說明 Modal -->
+    <div id="help-modal" class="modal">
+        <div class="modal-content relative">
+            <span id="help-modal-close-btn" class="absolute top-2 right-4 text-2xl cursor-pointer">&times;</span>
+            <h2 class="text-xl font-bold mb-4">📖 操作使用手冊</h2>
+
+            <div class="overflow-auto max-h-[60vh] text-sm space-y-6 text-gray-700">
+
+                <!-- 0. 基礎操作 -->
+                <section>
+                    <h3 class="font-bold text-lg text-blue-800 mb-2">步驟 0：基礎操作與熱鍵</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>滑鼠左鍵</strong>：拖曳物件、調整尺寸</li>
+                        <li><strong>Ctrl + 滾輪</strong>：縮放畫布</li>
+                        <li><strong>Ctrl + Z / Y</strong>：復原 / 重做</li>
+                        <li><strong>Ctrl + D</strong>：複製選取的家具</li>
+                        <li><strong>R 鍵</strong>：旋轉家具</li>
+                        <li><strong>M 鍵</strong>：鏡像翻轉</li>
+                        <li><strong>[ and ] 鍵</strong>：調整圖層 (下移/上移)</li>
+                        <li><strong>Delete 鍵</strong>：刪除</li>
+                        <li><strong>方向鍵</strong>：微調位置</li>
+                    </ul>
+                </section>
+
+                <hr class="border-gray-200">
+
+                <!-- 1. 校正 -->
+                <section>
+                    <h3 class="font-bold text-lg text-blue-800 mb-2">步驟 1：匯入與校正</h3>
+                    <p class="mb-2">匯入底圖後，請務必進行比例校正，以確保估價準確。</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>點擊「設定」頁籤 -> 「上傳底圖」。</li>
+                        <ul class="list-disc pl-5 text-gray-500 text-xs">
+                            <li><em>若底圖歪斜，請先使用「照片轉正工具」校正。</em></li>
+                            <li><em>本工具僅支援有正確比例之圖面 (如 CAD 檔或建商提供的平面圖)。</em></li>
+                        </ul>
+                        <li>勾選 **「底圖調整模式」**。</li>
+                        <li>從元件庫拖入 **「比例尺 90CM」**。</li>
+                        <li>將比例尺移至一般的房門旁 (房門標準寬度約 90cm)。</li>
+                        <li>拖曳 **「底圖縮放」** 滑桿，直到 **房門寬度 = 比例尺長度**。</li>
+                        <li><strong>取消勾選</strong>「底圖調整模式」以鎖定底圖。</li>
+                    </ol>
+                </section>
+
+                <hr class="border-gray-200">
+
+                <!-- 2. 配置 -->
+                <section>
+                    <h3 class="font-bold text-lg text-blue-800 mb-2">步驟 2：配置家具與櫃體</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>從左側「元件庫」拖曳家具至畫布。</li>
+                        <li>點擊家具可調整尺寸（拉曳白點）或旋轉；亦可在右側「預算 &amp; 估價」面板輸入<strong>寬度／深度 (cm)</strong>，輸入後請按 Enter 或點他處以套用。</li>
+                        <li><strong>紅色外框</strong> 代表位置重疊。</li>
+                        <li><em>注意：一般家具預設單價為 $0 (僅參考)，櫃體類則依尺寸計價。</em></li>
+                    </ul>
+                </section>
+
+                <hr class="border-gray-200">
+
+                <!-- 3. 繪圖 -->
+                <section>
+                    <h3 class="font-bold text-lg text-blue-800 mb-2">步驟 3：繪製裝修區域</h3>
+                    <p class="mb-2">用於計算天花板與地板坪數。</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>點擊「繪製天花板」或「繪製地板」。</li>
+                        <li>沿著角落點擊描點。</li>
+                        <li>按 <strong>Enter</strong> 完成 (自動封口)。</li>
+                        <li>點擊已繪製的區域可拖曳頂點微調。</li>
+                    </ol>
+                </section>
+
+                <hr class="border-gray-200">
+
+                <!-- 3.5 坪數與估價（與實際功能一致） -->
+                <section>
+                    <h3 class="font-bold text-lg text-blue-800 mb-2">步驟 3.5：天花板／地板坪數與估價</h3>
+                    <p class="mb-2">室內「總坪數」請以實際丈量為準；本工具以<strong>您繪製的天花板／地板區域</strong>計算該區施工坪數並列入預算明細。</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>使用步驟 3 繪製天花板、地板封閉區域後，系統會依區域面積換算坪數（地板另含損耗係數）。</li>
+                        <li>若 Sheet 中有對應材質項目（例如平釘天花板、超耐磨木地板），單價與副屬性以試算表為準。</li>
+                        <li>「保護工程」等項目請在元件庫／工程標註中選用對應項目。設定頁另有<strong>「施工面積（選填）」</strong>文字欄，供備註與匯入 JSON／ZIP，<strong>不會自動連動</strong>保護工程計價。</li>
+                    </ol>
+                </section>
+
+                <hr class="border-gray-200">
+
+                <!-- 4. 輸出 -->
+                <section>
+                    <h3 class="font-bold text-lg text-blue-800 mb-2">步驟 4：輸出與分享</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>另存圖片</strong>：下載乾淨的設計圖 <strong>PNG</strong> 檔。</li>
+                        <li><strong>檢視預算</strong>：查看詳細報價並儲存為 PDF。</li>
+                        <li><strong>下載檔案</strong>：一鍵打包所有設計資料 (ZIP) 以便歸檔或寄送。</li>
+                    </ul>
+                </section>
+
+                <hr class="border-gray-200">
+
+                <!-- FAQ -->
+                <section class="bg-gray-50 p-4 rounded-lg">
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">❓ 常見問題 (FAQ)</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <p class="font-bold text-gray-900">Q: 圖片上傳後很模糊？</p>
+                            <p>A: 請確認原圖解析度。若用 Line 傳輸，請務必下載「原始畫質」。</p>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-900">Q: 為什麼有些家具不能調整大小？</p>
+                            <p>A: 如馬桶、門片等特定物件為符合人體工學，設定為固定尺寸。</p>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-900">Q: 東西不見了怎麼辦？</p>
+                            <p>A: 系統有自動備份，請嘗試重新整理網頁，並在彈出視窗點擊「確定」還原。</p>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D 全螢幕檢視（固定於視窗，避免被側欄／底列遮住） -->
+    <div id="lp-3d-overlay" aria-hidden="true">
+        <div id="lp-3d-toolbar" role="toolbar" aria-label="3D 檢視控制">
+            <button type="button" id="lp-3d-btn-orbit" class="lp-3d-tb-btn lp-3d-active">鳥瞰</button>
+            <button type="button" id="lp-3d-btn-walk" class="lp-3d-tb-btn">室內</button>
+            <button type="button" id="lp-3d-btn-reset" class="lp-3d-tb-btn">重置視角</button>
+            <span class="lp-3d-tb-sep" aria-hidden="true"></span>
+            <button type="button" id="lp-3d-btn-preset-top" class="lp-3d-tb-btn lp-3d-preset-btn" title="俯視整個空間">俯視</button>
+            <button type="button" id="lp-3d-btn-preset-front" class="lp-3d-tb-btn lp-3d-preset-btn" title="正面斜角">正面斜角</button>
+            <button type="button" id="lp-3d-btn-preset-corner" class="lp-3d-tb-btn lp-3d-preset-btn" title="角落斜角">角落斜角</button>
+            <select id="lp-3d-preset-select" class="lp-3d-tb-select" aria-label="預設視角">
+                <option value="" selected disabled>視角</option>
+                <option value="top">俯視</option>
+                <option value="front_iso">正面斜角</option>
+                <option value="corner_iso">角落斜角</option>
+            </select>
+            <button type="button" id="lp-3d-btn-save-png" class="lp-3d-tb-btn lp-3d-accent" title="下載目前 3D 畫面 PNG">儲存圖片</button>
+            <button type="button" id="lp-3d-btn-exit-2d" class="lp-3d-tb-btn lp-3d-primary">返回 2D</button>
+            <label><input type="checkbox" id="lp-3d-ceiling-toggle"> 顯示天花</label>
+        </div>
+        <div id="lp-3d-hint">鳥瞰：左鍵旋轉 · 右鍵平移 · 滾輪縮放</div>
+        <div id="lp-3d-viewport" role="img" aria-label="平面圖三維預覽"></div>
+    </div>
+
+    <!-- 報價明細草稿預覽（FLOORPLAN-QUOTE-1 原型；不寫後端） -->
+    <div id="quote-export-draft-modal" class="modal" style="display: none;" role="dialog"
+        aria-labelledby="quote-export-draft-title">
+        <div class="modal-content max-w-4xl w-[95vw]">
+            <span id="quote-export-draft-close" class="absolute top-2 right-4 text-2xl cursor-pointer"
+                role="button" tabindex="0" aria-label="關閉">&times;</span>
+            <h2 id="quote-export-draft-title" class="text-lg font-bold mb-2">匯出報價明細（草稿）</h2>
+            <p id="quote-export-draft-summary" class="text-sm text-gray-600 mb-3"></p>
+            <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded p-2 mb-3">
+                此為 LayoutPlanner 自動計價轉出的<strong>草稿</strong>，欄位對齊 BudgetWeb 工項 JSON；請在 BudgetWeb 補案號後再同步雲端，勿直接當正式合約報價。
+            </p>
+            <div class="overflow-auto max-h-[50vh] border rounded">
+                <table class="min-w-full text-left">
+                    <thead class="bg-gray-100 text-xs sticky top-0">
+                        <tr>
+                            <th class="p-2">區段</th>
+                            <th class="p-2">品項</th>
+                            <th class="p-2">單位</th>
+                            <th class="p-2 text-right">數量</th>
+                            <th class="p-2 text-right">總價</th>
+                            <th class="p-2">規格備註</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quote-export-draft-tbody"></tbody>
+                </table>
+            </div>
+            <div class="mt-4 flex flex-wrap justify-end gap-2">
+                <button id="quote-export-draft-csv-btn" type="button"
+                    class="bg-green-700 text-white px-3 py-1 rounded text-sm hover:bg-green-800">下載 CSV</button>
+                <button id="quote-export-draft-json-btn" type="button"
+                    class="bg-teal-700 text-white px-3 py-1 rounded text-sm hover:bg-teal-800">下載 JSON</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [新增] 繪圖模式遮罩 -->
+    <div id="drawing-overlay"></div>
+    <!-- [您的要求] 新增：頁面版權宣告 -->
+    <div id="copyright-notice" class="fixed bottom-4 left-4 text-xs text-gray-400 z-[1]">
+        © 添心設計 Interior Design
+    </div>
+
+    <!-- 僅先顯示手機全畫面提示（避免模組載入前短暫露出桌面 UI）；其餘封鎖與初始化在 LP_LayoutPlanner.js window.onload -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (/Mobi/i.test(navigator.userAgent)) {
+                var w = document.getElementById('mobile-warning');
+                if (w) w.style.display = 'flex';
+            }
+        });
+    </script>
+    <script type="module" src="./LP_studio_shell.js?v=17"></script>
+</body>
+
+</html>
