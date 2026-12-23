@@ -1,0 +1,422 @@
+{
+  "version": "2.0",
+  "workspaceSize": 2000,
+  "constructionArea": "示範格局：客餐廳工作室，約 16 坪（僅備註）",
+  "layerVisibility": {},
+  "drawnAreas": [
+    {
+      "id": "area-demo-wall-outer",
+      "type": "wall",
+      "thickness": 15,
+      "points": [
+        { "x": 300, "y": 260 },
+        { "x": 1500, "y": 260 },
+        { "x": 1500, "y": 1180 },
+        { "x": 300, "y": 1180 }
+      ]
+    },
+    {
+      "id": "area-demo-floor",
+      "type": "floor",
+      "points": [
+        { "x": 300, "y": 260 },
+        { "x": 1500, "y": 260 },
+        { "x": 1500, "y": 1180 },
+        { "x": 300, "y": 1180 }
+      ],
+      "areaInPing": 15.8
+    },
+    {
+      "id": "area-demo-ceiling",
+      "type": "ceiling",
+      "points": [
+        { "x": 300, "y": 260 },
+        { "x": 1500, "y": 260 },
+        { "x": 1500, "y": 1180 },
+        { "x": 300, "y": 1180 }
+      ],
+      "areaInPing": 15.8
+    }
+  ],
+  "placedCabinets": [
+    {
+      "id": "door-entry-1",
+      "x": 248,
+      "y": 860,
+      "rotation": 90,
+      "currentW": 90,
+      "currentH": 15,
+      "opacity": 90,
+      "data": { "name": "單開門", "group": "門窗工程", "width": 90, "depth": 15, "img": "./images/單開門.jpg" }
+    },
+    {
+      "id": "win-north-1",
+      "x": 760,
+      "y": 245,
+      "rotation": 0,
+      "currentW": 200,
+      "currentH": 15,
+      "opacity": 70,
+      "data": { "name": "大窗", "group": "門窗工程", "width": 240, "depth": 15, "img": "./images/大窗.jpg" }
+    },
+    {
+      "id": "win-east-1",
+      "x": 1428,
+      "y": 560,
+      "rotation": 90,
+      "currentW": 160,
+      "currentH": 15,
+      "opacity": 70,
+      "data": { "name": "大窗", "group": "門窗工程", "width": 160, "depth": 15, "img": "./images/大窗.jpg" }
+    },
+    {
+      "id": "liv-tvwall-1",
+      "x": 478,
+      "y": 268,
+      "rotation": 0,
+      "currentW": 240,
+      "currentH": 12,
+      "opacity": 96,
+      "data": { "name": "大理石紋電視牆", "group": "添心招牌", "width": 240, "depth": 12, "height": 240, "unitPrice": 1800, "pricingType": "width" }
+    },
+    {
+      "id": "liv-tv-1",
+      "x": 498,
+      "y": 282,
+      "rotation": 0,
+      "currentW": 200,
+      "currentH": 42,
+      "opacity": 90,
+      "data": { "name": "添心懸浮電視櫃", "group": "添心招牌", "width": 240, "depth": 42, "height": 42, "unitPrice": 2000, "pricingType": "width" },
+      "cabinetStyle": "white",
+      "cabinetLed": true
+    },
+    {
+      "id": "liv-rug-1",
+      "x": 430,
+      "y": 340,
+      "rotation": 0,
+      "currentW": 290,
+      "currentH": 220,
+      "opacity": 100,
+      "data": { "name": "地毯", "group": "家具", "width": 280, "depth": 200, "allowOverlap": true }
+    },
+    {
+      "id": "liv-coffee-1",
+      "x": 520,
+      "y": 418,
+      "rotation": 0,
+      "currentW": 120,
+      "currentH": 60,
+      "opacity": 90,
+      "data": { "name": "石紋檯面收納茶几", "group": "添心招牌", "width": 120, "depth": 60, "height": 40, "allowOverlap": true }
+    },
+    {
+      "id": "liv-sofa-1",
+      "x": 450,
+      "y": 500,
+      "rotation": 180,
+      "currentW": 250,
+      "currentH": 168,
+      "opacity": 90,
+      "data": { "name": "L型沙發", "group": "家具", "width": 250, "depth": 168, "img": "./images/L型沙發.jpg" }
+    },
+    {
+      "id": "liv-wardrobe-1",
+      "x": 318,
+      "y": 278,
+      "rotation": 0,
+      "currentW": 150,
+      "currentH": 60,
+      "opacity": 90,
+      "data": { "name": "開門高衣櫃", "group": "系統櫃", "width": 150, "depth": 60, "img": "./images/開門高衣櫃.jpg" },
+      "cabinetStyle": "black",
+      "cabinetLed": false
+    },
+    {
+      "id": "liv-display-1",
+      "x": 980,
+      "y": 278,
+      "rotation": 0,
+      "currentW": 90,
+      "currentH": 40,
+      "opacity": 90,
+      "data": { "name": "玻璃展示高櫃", "group": "系統櫃", "width": 90, "depth": 40 },
+      "cabinetStyle": "glass",
+      "cabinetLed": true
+    },
+    {
+      "id": "liv-desk-1",
+      "x": 860,
+      "y": 980,
+      "rotation": 0,
+      "currentW": 120,
+      "currentH": 60,
+      "opacity": 90,
+      "data": { "name": "書桌D60", "group": "家具", "width": 120, "depth": 60, "img": "./images/書桌D60.jpg" }
+    },
+    {
+      "id": "liv-desk-chair-1",
+      "x": 888,
+      "y": 1052,
+      "rotation": 180,
+      "currentW": 65,
+      "currentH": 65,
+      "opacity": 90,
+      "data": { "name": "人體工學辦公椅", "group": "家具", "width": 65, "depth": 65 }
+    },
+    {
+      "id": "liv-dining-1",
+      "x": 1120,
+      "y": 560,
+      "rotation": 0,
+      "currentW": 160,
+      "currentH": 90,
+      "opacity": 90,
+      "data": { "name": "餐桌", "group": "家具", "width": 160, "depth": 90, "img": "./images/餐桌.jpg" }
+    },
+    {
+      "id": "liv-chair-1",
+      "x": 1140,
+      "y": 502,
+      "rotation": 0,
+      "currentW": 46,
+      "currentH": 46,
+      "opacity": 90,
+      "data": { "name": "餐椅", "group": "家具", "width": 46, "depth": 46 }
+    },
+    {
+      "id": "liv-chair-2",
+      "x": 1220,
+      "y": 502,
+      "rotation": 0,
+      "currentW": 46,
+      "currentH": 46,
+      "opacity": 90,
+      "data": { "name": "餐椅", "group": "家具", "width": 46, "depth": 46 }
+    },
+    {
+      "id": "liv-chair-3",
+      "x": 1140,
+      "y": 662,
+      "rotation": 180,
+      "currentW": 46,
+      "currentH": 46,
+      "opacity": 90,
+      "data": { "name": "餐椅", "group": "家具", "width": 46, "depth": 46 }
+    },
+    {
+      "id": "liv-chair-4",
+      "x": 1220,
+      "y": 662,
+      "rotation": 180,
+      "currentW": 46,
+      "currentH": 46,
+      "opacity": 90,
+      "data": { "name": "餐椅", "group": "家具", "width": 46, "depth": 46 }
+    },
+    {
+      "id": "liv-lowcab-1",
+      "x": 330,
+      "y": 1040,
+      "rotation": 0,
+      "currentW": 140,
+      "currentH": 42,
+      "opacity": 90,
+      "data": { "name": "開門收納矮櫃", "group": "系統櫃", "width": 140, "depth": 42, "img": "./images/開門收納矮櫃.jpg" },
+      "cabinetStyle": "push",
+      "cabinetLed": false
+    },
+    {
+      "id": "kit-island-1",
+      "x": 820,
+      "y": 700,
+      "rotation": 0,
+      "currentW": 180,
+      "currentH": 90,
+      "opacity": 90,
+      "data": { "name": "中島D90 W180", "group": "廚具", "width": 180, "depth": 90 }
+    },
+    {
+      "id": "kit-counter-1",
+      "x": 1364,
+      "y": 700,
+      "rotation": 90,
+      "currentW": 180,
+      "currentH": 60,
+      "opacity": 90,
+      "data": { "name": "流理臺", "group": "廚具", "width": 180, "depth": 60 }
+    },
+    {
+      "id": "kit-fridge-1",
+      "x": 1036,
+      "y": 692,
+      "rotation": 90,
+      "currentW": 72,
+      "currentH": 70,
+      "opacity": 90,
+      "data": { "name": "冰箱", "group": "家具家電", "width": 72, "depth": 70 }
+    },
+    {
+      "id": "kit-washer-1",
+      "x": 1042,
+      "y": 790,
+      "rotation": 90,
+      "currentW": 60,
+      "currentH": 62,
+      "opacity": 90,
+      "data": { "name": "洗衣機", "group": "家具家電", "width": 60, "depth": 62 }
+    },
+    {
+      "id": "bed-1",
+      "x": 500,
+      "y": 760,
+      "rotation": 0,
+      "currentW": 160,
+      "currentH": 190,
+      "opacity": 90,
+      "data": { "name": "5尺床", "group": "家具", "width": 152, "depth": 188, "img": "./images/單人床.jpg" }
+    },
+    {
+      "id": "liv-plant-1",
+      "x": 1260,
+      "y": 1040,
+      "rotation": 0,
+      "currentW": 45,
+      "currentH": 45,
+      "opacity": 90,
+      "data": { "name": "大型室內盆栽（琴葉榕）", "group": "家具", "width": 45, "depth": 45 }
+    },
+    {
+      "id": "liv-lamp-1",
+      "x": 400,
+      "y": 500,
+      "rotation": 0,
+      "currentW": 40,
+      "currentH": 40,
+      "opacity": 90,
+      "data": { "name": "落地燈", "group": "家具", "width": 40, "depth": 40 }
+    },
+    {
+      "id": "liv-slat-1",
+      "x": 1124,
+      "y": 430,
+      "rotation": 0,
+      "currentW": 120,
+      "currentH": 12,
+      "opacity": 90,
+      "data": { "name": "木格柵玄關屏風", "group": "添心招牌", "width": 120, "depth": 12, "height": 240 }
+    },
+    {
+      "id": "liv-slatwall-1",
+      "x": 728,
+      "y": 268,
+      "rotation": 0,
+      "currentW": 180,
+      "currentH": 12,
+      "opacity": 96,
+      "data": { "name": "木格柵造型牆", "group": "添心招牌", "width": 180, "depth": 12, "height": 240 }
+    },
+    {
+      "id": "liv-glass-screen-1",
+      "x": 900,
+      "y": 590,
+      "rotation": 8,
+      "currentW": 140,
+      "currentH": 10,
+      "opacity": 80,
+      "data": { "name": "黑框長虹霧玻屏風", "group": "添心招牌", "width": 140, "depth": 10, "height": 220 }
+    },
+    {
+      "id": "liv-track-1",
+      "x": 540,
+      "y": 360,
+      "rotation": 0,
+      "currentW": 120,
+      "currentH": 8,
+      "opacity": 100,
+      "data": { "name": "天花板黑色軌道燈", "group": "添心招牌", "width": 120, "depth": 8, "height": 8, "allowOverlap": true }
+    },
+    {
+      "id": "liv-ac-1",
+      "x": 1348,
+      "y": 262,
+      "rotation": 0,
+      "currentW": 90,
+      "currentH": 22,
+      "opacity": 90,
+      "data": { "name": "壁掛式冷氣", "group": "家電", "width": 90, "depth": 22 }
+    },
+    {
+      "id": "bed-vanity-1",
+      "x": 700,
+      "y": 860,
+      "rotation": 0,
+      "currentW": 100,
+      "currentH": 45,
+      "opacity": 90,
+      "data": { "name": "梳妝台（含鏡）", "group": "家具", "width": 100, "depth": 45 }
+    },
+    {
+      "id": "bed-night-l",
+      "x": 442,
+      "y": 790,
+      "rotation": 0,
+      "currentW": 50,
+      "currentH": 40,
+      "opacity": 90,
+      "data": { "name": "雙人床頭櫃", "group": "家具", "width": 50, "depth": 40 }
+    },
+    {
+      "id": "bed-night-r",
+      "x": 668,
+      "y": 790,
+      "rotation": 0,
+      "currentW": 50,
+      "currentH": 40,
+      "opacity": 90,
+      "data": { "name": "雙人床頭櫃", "group": "家具", "width": 50, "depth": 40 }
+    },
+    {
+      "id": "bath-tub-1",
+      "x": 1040,
+      "y": 980,
+      "rotation": 0,
+      "currentW": 150,
+      "currentH": 75,
+      "opacity": 90,
+      "data": { "name": "浴缸", "group": "衛浴設備", "width": 150, "depth": 75 }
+    },
+    {
+      "id": "bath-toilet-1",
+      "x": 1248,
+      "y": 990,
+      "rotation": 180,
+      "currentW": 40,
+      "currentH": 70,
+      "opacity": 90,
+      "data": { "name": "馬桶", "group": "衛浴設備", "width": 40, "depth": 70 }
+    },
+    {
+      "id": "bath-basin-1",
+      "x": 1340,
+      "y": 1000,
+      "rotation": 0,
+      "currentW": 60,
+      "currentH": 45,
+      "opacity": 90,
+      "data": { "name": "洗手台", "group": "衛浴設備", "width": 60, "depth": 45 }
+    },
+    {
+      "id": "liv-pendant-1",
+      "x": 1180,
+      "y": 585,
+      "rotation": 0,
+      "currentW": 40,
+      "currentH": 40,
+      "opacity": 90,
+      "data": { "name": "餐桌吊燈", "group": "家具", "width": 40, "depth": 40, "allowOverlap": true }
+    }
+  ],
+  "placedAnnotations": []
+}

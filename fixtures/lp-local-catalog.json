@@ -1,0 +1,2637 @@
+{
+  "系統櫃": [
+    {
+      "name": "開門收納高櫃",
+      "width": 90,
+      "depth": 60,
+      "unitPrice": 6100,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "./images/開門收納高櫃.jpg",
+      "note": "添心計價：開門高衣櫃-D60H240內"
+    },
+    {
+      "name": "開門收納矮櫃",
+      "width": 90,
+      "depth": 45,
+      "unitPrice": 2400,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "./images/開門收納矮櫃.jpg",
+      "note": "添心計價：開門矮櫃-D40H60內"
+    },
+    {
+      "name": "開門高衣櫃",
+      "width": 120,
+      "depth": 60,
+      "unitPrice": 6100,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "./images/開門高衣櫃.jpg",
+      "note": "添心計價：開門高衣櫃-D60H240內",
+      "addonsConfig": [
+        {
+          "name": "抽屜(大)",
+          "unit": "組",
+          "price": 2000
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9
+        },
+        {
+          "name": "NJ型把手",
+          "unit": "公分",
+          "price": 20
+        }
+      ]
+    },
+    {
+      "name": "中島D90 W180",
+      "width": 180,
+      "depth": 90,
+      "unitPrice": 3500,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "./images/中島D90 W180.jpg",
+      "note": "添心計價：開門半腰深櫃-D60H120內／廚房中島"
+    },
+    {
+      "name": "流理臺",
+      "width": 180,
+      "depth": 60,
+      "unitPrice": 0,
+      "pricingType": "fixed",
+      "adjustable": "width",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "./images/流理臺.jpg"
+    },
+    {
+      "name": "電視櫃",
+      "width": 180,
+      "depth": 42,
+      "unitPrice": 2000.0,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "./images/電視.jpg",
+      "note": "H55CM內",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        }
+      ]
+    },
+    {
+      "name": "玄關鞋櫃",
+      "width": 120,
+      "depth": 40,
+      "unitPrice": 3300,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 40\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"38\" rx=\"3\" fill=\"#e7d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門半腰櫃-D40H120內"
+    },
+    {
+      "name": "懸空鞋櫃",
+      "width": 100,
+      "depth": 35,
+      "unitPrice": 3300,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 100 35\"><rect x=\"1\" y=\"1\" width=\"98\" height=\"33\" rx=\"3\" fill=\"#efe2cc\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門半腰櫃-D40H120內"
+    },
+    {
+      "name": "玄關穿鞋椅櫃",
+      "width": 90,
+      "depth": 40,
+      "unitPrice": 0,
+      "pricingType": "fixed",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 40\"><rect x=\"1\" y=\"1\" width=\"88\" height=\"38\" rx=\"3\" fill=\"#dcc7a4\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "電視系統矮櫃",
+      "width": 200,
+      "depth": 42,
+      "unitPrice": 2000,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 200 42\"><rect x=\"1\" y=\"1\" width=\"198\" height=\"40\" rx=\"3\" fill=\"#e8d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：書桌&電視吊櫃-D40XH40內"
+    },
+    {
+      "name": "玻璃展示高櫃",
+      "width": 90,
+      "depth": 40,
+      "unitPrice": 5200,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 40\"><rect x=\"1\" y=\"1\" width=\"88\" height=\"38\" fill=\"#d7e6ea\" stroke=\"#5c6b73\" stroke-width=\"2\"/><path d=\"M45.0 2 V38\" stroke=\"#5c6b73\"/></svg>",
+      "note": "添心計價：開門高櫃-D40H240內"
+    },
+    {
+      "name": "推拉門衣櫃",
+      "width": 180,
+      "depth": 60,
+      "unitPrice": 8000,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 180 60\"><rect x=\"1\" y=\"1\" width=\"178\" height=\"58\" rx=\"3\" fill=\"#e4d2b4\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：推拉門櫃體-D66XH240內"
+    },
+    {
+      "name": "轉角衣櫃",
+      "width": 100,
+      "depth": 100,
+      "unitPrice": 6100,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 100 100\"><rect x=\"1\" y=\"1\" width=\"98\" height=\"98\" rx=\"3\" fill=\"#dcc9a8\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門高衣櫃-D60H240內"
+    },
+    {
+      "name": "開放書櫃",
+      "width": 90,
+      "depth": 35,
+      "unitPrice": 5200,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 35\"><rect x=\"1\" y=\"1\" width=\"88\" height=\"33\" rx=\"3\" fill=\"#e8d7b8\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門高櫃-D40H240內"
+    },
+    {
+      "name": "餐邊電器櫃",
+      "width": 120,
+      "depth": 45,
+      "unitPrice": 6100,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 45\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"43\" rx=\"3\" fill=\"#efe6d4\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門高衣櫃-D60H240內"
+    },
+    {
+      "name": "廚房上吊櫃",
+      "width": 90,
+      "depth": 35,
+      "unitPrice": 3300,
+      "pricingType": "width",
+      "adjustable": "width",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 35\"><rect x=\"1\" y=\"1\" width=\"88\" height=\"33\" rx=\"3\" fill=\"#f3efe6\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：吊櫃／開門半腰櫃-D40H120內"
+    },
+    {
+      "name": "頂天立地收納櫃",
+      "width": 80,
+      "depth": 45,
+      "unitPrice": 6100,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 80 45\"><rect x=\"1\" y=\"1\" width=\"78\" height=\"43\" rx=\"3\" fill=\"#e2d0b2\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門高衣櫃-D60H240內"
+    },
+    {
+      "name": "污衣櫃",
+      "width": 60,
+      "depth": 55,
+      "unitPrice": 6100,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 80,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 55\"><rect x=\"1\" y=\"1\" width=\"58\" height=\"53\" rx=\"3\" fill=\"#e7dcc8\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門高衣櫃-D60H240內"
+    },
+    {
+      "name": "木格柵屏風",
+      "width": 120,
+      "depth": 12,
+      "unitPrice": 3000,
+      "pricingType": "width",
+      "adjustable": "width",
+      "defaultOpacity": 85,
+      "group": "系統櫃",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 12\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"10\" fill=\"#efe6d6\" stroke=\"#8a5a32\"/><rect x=\"4\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"12\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"20\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"28\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"36\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"44\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"52\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"60\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"68\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"76\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"84\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"92\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"100\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/><rect x=\"108\" y=\"2\" width=\"3\" height=\"8\" fill=\"#c4a574\"/></svg>",
+      "note": "添心計價：格柵板-現成材料直釘"
+    }
+  ],
+  "門窗工程": [
+    {
+      "name": "單開門",
+      "width": 90,
+      "depth": 15,
+      "unitPrice": 4050,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "./images/單開門.jpg",
+      "note": "添心計價：門-木纖門- 82胡桃"
+    },
+    {
+      "name": "子母門",
+      "width": 120,
+      "depth": 15,
+      "unitPrice": 0,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "./images/子母門.jpg"
+    },
+    {
+      "name": "大窗",
+      "width": 180,
+      "depth": 15,
+      "unitPrice": 0,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "defaultOpacity": 70,
+      "group": "門窗工程",
+      "img": "./images/大窗.jpg"
+    },
+    {
+      "name": "小窗",
+      "width": 90,
+      "depth": 15,
+      "unitPrice": 0,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "defaultOpacity": 70,
+      "group": "門窗工程",
+      "img": "./images/小窗.jpg"
+    },
+    {
+      "name": "木質推拉門",
+      "width": 150,
+      "depth": 10,
+      "unitPrice": 23100,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：推拉門（二片）才價",
+      "height": 210
+    },
+    {
+      "name": "一般推拉門",
+      "width": 150,
+      "depth": 10,
+      "unitPrice": 11550,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：推拉門（單門）才價",
+      "height": 210
+    },
+    {
+      "name": "黑框霧玻推拉門",
+      "width": 160,
+      "depth": 8,
+      "unitPrice": 11550,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：推拉門（單門）才價；黑框霧玻",
+      "height": 220
+    },
+    {
+      "name": "黑框霧玻推拉門（雙開）",
+      "width": 180,
+      "depth": 8,
+      "unitPrice": 23100,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：推拉門（二片）才價；雙開鋁框玻璃拉門",
+      "height": 220
+    },
+    {
+      "name": "黑框霧玻推拉門（單開）",
+      "width": 120,
+      "depth": 8,
+      "unitPrice": 11550,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：推拉門（單門）才價；單開鋁框玻璃拉門",
+      "height": 220
+    },
+    {
+      "name": "折疊門",
+      "width": 120,
+      "depth": 12,
+      "unitPrice": 850,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：鋁框折門<三區隔內>",
+      "height": 210
+    },
+    {
+      "name": "雙開門",
+      "width": 160,
+      "depth": 15,
+      "unitPrice": 8100,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：門-木纖門 兩片",
+      "height": 210
+    },
+    {
+      "name": "玄關大門",
+      "width": 100,
+      "depth": 16,
+      "unitPrice": 6400,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "門窗工程",
+      "img": "",
+      "note": "添心計價：門-百利門- (W2/205玻)",
+      "height": 220
+    },
+    {
+      "name": "落地窗",
+      "width": 180,
+      "depth": 15,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "width",
+      "defaultOpacity": 70,
+      "group": "門窗工程",
+      "img": "",
+      "note": "放樣用",
+      "height": 272
+    },
+    {
+      "name": "氣密窗",
+      "width": 120,
+      "depth": 15,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "width",
+      "defaultOpacity": 70,
+      "group": "門窗工程",
+      "img": "",
+      "note": "放樣用",
+      "height": 120
+    }
+  ],
+  "家具": [
+    {
+      "name": "三人沙發",
+      "width": 210,
+      "depth": 90,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/三人沙發.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "L型沙發",
+      "width": 280,
+      "depth": 170,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/L型沙發.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "單人沙發",
+      "width": 90,
+      "depth": 85,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/單人沙發.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "茶几",
+      "width": 120,
+      "depth": 60,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/茶几.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "餐桌",
+      "width": 140,
+      "depth": 80,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/餐桌.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "6人座餐桌",
+      "width": 180,
+      "depth": 90,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/6人座餐桌.jpg"
+    },
+    {
+      "name": "書桌D60",
+      "width": 120,
+      "depth": 60,
+      "unitPrice": 2500,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/書桌D60.jpg",
+      "note": "添心計價：書桌&電視吊櫃-D60XH40內",
+      "addonsConfig": [
+        {
+          "name": "抽屜(大)",
+          "unit": "組",
+          "price": 2000
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9
+        }
+      ]
+    },
+    {
+      "name": "書桌D40",
+      "width": 100,
+      "depth": 40,
+      "unitPrice": 2000,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/書桌D40.jpg",
+      "note": "添心計價：書桌&電視吊櫃-D40XH40內",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9
+        }
+      ]
+    },
+    {
+      "name": "辦公桌",
+      "width": 140,
+      "depth": 70,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/辦公桌.jpg"
+    },
+    {
+      "name": "吧檯椅",
+      "width": 40,
+      "depth": 40,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/吧檯椅.jpg"
+    },
+    {
+      "name": "單人床",
+      "width": 105,
+      "depth": 188,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/單人床.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "5尺床",
+      "width": 152,
+      "depth": 188,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/5尺床.jpg"
+    },
+    {
+      "name": "6尺床",
+      "width": 182,
+      "depth": 188,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/6尺床.jpg"
+    },
+    {
+      "name": "7尺床",
+      "width": 212,
+      "depth": 188,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/7尺床.jpg"
+    },
+    {
+      "name": "電視",
+      "width": 140,
+      "depth": 12,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "./images/電視.jpg"
+    },
+    {
+      "name": "雙人沙發",
+      "width": 160,
+      "depth": 90,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 160 90\"><rect x=\"2\" y=\"2\" width=\"156\" height=\"86\" rx=\"8\" fill=\"#d6c7b4\" stroke=\"#8d6e63\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"144\" height=\"14\" rx=\"3\" fill=\"#b9a48c\"/></svg>"
+    },
+    {
+      "name": "四人沙發",
+      "width": 260,
+      "depth": 95,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 260 95\"><rect x=\"2\" y=\"2\" width=\"256\" height=\"91\" rx=\"8\" fill=\"#d6c7b4\" stroke=\"#8d6e63\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"244\" height=\"14\" rx=\"3\" fill=\"#b9a48c\"/></svg>"
+    },
+    {
+      "name": "L型沙發(右貴妃)",
+      "width": 280,
+      "depth": 170,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 280 170\"><path d=\"M2 2 H278 V94 H118 V168 H2 Z\" fill=\"#d6c7b4\" stroke=\"#8d6e63\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "貴妃椅",
+      "width": 160,
+      "depth": 75,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 160 75\"><rect x=\"2\" y=\"2\" width=\"156\" height=\"71\" rx=\"8\" fill=\"#d6c7b4\" stroke=\"#8d6e63\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"144\" height=\"14\" rx=\"3\" fill=\"#b9a48c\"/></svg>"
+    },
+    {
+      "name": "腳凳",
+      "width": 60,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 45\"><rect x=\"1\" y=\"1\" width=\"58\" height=\"43\" rx=\"3\" fill=\"#d7c4ae\" stroke=\"#8d6e63\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "圓形茶几",
+      "width": 80,
+      "depth": 80,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 80 80\"><ellipse cx=\"40.0\" cy=\"40.0\" rx=\"38.0\" ry=\"38.0\" fill=\"#e7d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "allowOverlap": true
+    },
+    {
+      "name": "大理石子母茶几",
+      "width": 90,
+      "depth": 90,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 90\"><ellipse cx=\"45.0\" cy=\"45.0\" rx=\"43.0\" ry=\"43.0\" fill=\"#f4f1ea\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "allowOverlap": true
+    },
+    {
+      "name": "沙發邊几",
+      "width": 45,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 45 45\"><ellipse cx=\"22.5\" cy=\"22.5\" rx=\"20.5\" ry=\"20.5\" fill=\"#e8d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "全身鏡",
+      "width": 50,
+      "depth": 8,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 50 8\"><rect x=\"1\" y=\"1\" width=\"48\" height=\"6\" rx=\"3\" fill=\"#d7e4ea\" stroke=\"#64748b\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "大型室內盆栽（琴葉榕）",
+      "width": 45,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 45 45\"><ellipse cx=\"22.5\" cy=\"22.5\" rx=\"20.5\" ry=\"20.5\" fill=\"#6f8f62\"/><circle cx=\"22.5\" cy=\"22.5\" r=\"8.1\" fill=\"#8d6a45\"/></svg>"
+    },
+    {
+      "name": "客廳大地毯",
+      "width": 280,
+      "depth": 200,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 100,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 280 200\"><rect x=\"1\" y=\"1\" width=\"278\" height=\"198\" rx=\"3\" fill=\"#c4a484\" stroke=\"#8d6e63\" stroke-width=\"2\"/></svg>",
+      "allowOverlap": true
+    },
+    {
+      "name": "圓形地毯",
+      "width": 180,
+      "depth": 180,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 100,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 180 180\"><ellipse cx=\"90.0\" cy=\"90.0\" rx=\"88.0\" ry=\"88.0\" fill=\"#cbb59a\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "allowOverlap": true
+    },
+    {
+      "name": "落地燈",
+      "width": 40,
+      "depth": 40,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 40 40\"><circle cx=\"20.0\" cy=\"20.0\" r=\"18.0\" fill=\"#f3e2b8\" stroke=\"#8a6a32\" stroke-width=\"2\"/><circle cx=\"20.0\" cy=\"20.0\" r=\"3\" fill=\"#6b4f32\"/></svg>"
+    },
+    {
+      "name": "裝飾掛畫",
+      "width": 80,
+      "depth": 4,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 80 4\"><rect x=\"1\" y=\"1\" width=\"78\" height=\"2\" rx=\"3\" fill=\"#f4efe6\" stroke=\"#6b4f32\" stroke-width=\"2\"/></svg>",
+      "allowOverlap": true
+    },
+    {
+      "name": "壁掛電視",
+      "width": 140,
+      "depth": 8,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 140 8\"><rect x=\"1\" y=\"1\" width=\"138\" height=\"6\" rx=\"3\" fill=\"#1f2937\" stroke=\"#111827\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "雙人床頭櫃",
+      "width": 50,
+      "depth": 40,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 50 40\"><rect x=\"1\" y=\"1\" width=\"48\" height=\"38\" rx=\"3\" fill=\"#e7d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "梳妝台（含鏡）",
+      "width": 100,
+      "depth": 45,
+      "unitPrice": 2000,
+      "pricingType": "width",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 100 45\"><rect x=\"1\" y=\"1\" width=\"98\" height=\"43\" rx=\"3\" fill=\"#f4efe6\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：化妝台／書桌&電視吊櫃-D40XH40內"
+    },
+    {
+      "name": "化妝椅",
+      "width": 42,
+      "depth": 42,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 42 42\"><ellipse cx=\"21.0\" cy=\"21.0\" rx=\"19.0\" ry=\"19.0\" fill=\"#d7c4ae\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "五斗櫃",
+      "width": 90,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 45\"><rect x=\"1\" y=\"1\" width=\"88\" height=\"43\" rx=\"3\" fill=\"#e4d0b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "床尾椅",
+      "width": 120,
+      "depth": 42,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 42\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"40\" rx=\"3\" fill=\"#d8c3aa\" stroke=\"#8d6e63\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "臥榻（窗邊臥榻）",
+      "width": 180,
+      "depth": 70,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 180 70\"><rect x=\"2\" y=\"2\" width=\"176\" height=\"66\" rx=\"4\" fill=\"#f4efe6\" stroke=\"#b08968\" stroke-width=\"2\"/><rect x=\"8\" y=\"8\" width=\"50.400000000000006\" height=\"12.6\" rx=\"2\" fill=\"#fff\"/></svg>"
+    },
+    {
+      "name": "開放掛衣架",
+      "width": 80,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 80 45\"><rect x=\"1\" y=\"1\" width=\"78\" height=\"43\" rx=\"3\" fill=\"#efe6d6\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "四人圓餐桌",
+      "width": 120,
+      "depth": 120,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 120\"><ellipse cx=\"60.0\" cy=\"60.0\" rx=\"58.0\" ry=\"58.0\" fill=\"#e7d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "岩板長餐桌",
+      "width": 180,
+      "depth": 90,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 180 90\"><rect x=\"1\" y=\"1\" width=\"178\" height=\"88\" rx=\"3\" fill=\"#f4f1ea\" stroke=\"#78716c\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "餐椅",
+      "width": 46,
+      "depth": 50,
+      "unitPrice": 0,
+      "pricingType": "width",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 46 50\"><rect x=\"1\" y=\"1\" width=\"44\" height=\"48\" rx=\"3\" fill=\"#c4a484\" stroke=\"#5c4030\" stroke-width=\"2\"/></svg>",
+      "note": "放樣用"
+    },
+    {
+      "name": "實木長凳",
+      "width": 140,
+      "depth": 38,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 140 38\"><rect x=\"1\" y=\"1\" width=\"138\" height=\"36\" rx=\"3\" fill=\"#d7b48a\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "餐邊櫃",
+      "width": 140,
+      "depth": 42,
+      "unitPrice": 3300,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 140 42\"><rect x=\"1\" y=\"1\" width=\"138\" height=\"40\" rx=\"3\" fill=\"#e8d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：開門半腰櫃-D40H120內"
+    },
+    {
+      "name": "中島高腳椅",
+      "width": 42,
+      "depth": 42,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 42 42\"><ellipse cx=\"21.0\" cy=\"21.0\" rx=\"19.0\" ry=\"19.0\" fill=\"#c4a484\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "120cm書桌",
+      "width": 120,
+      "depth": 60,
+      "unitPrice": 2500,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 60\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"58\" rx=\"3\" fill=\"#e7d3b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：書桌&電視吊櫃-D60XH40內"
+    },
+    {
+      "name": "150cm書桌",
+      "width": 150,
+      "depth": 70,
+      "unitPrice": 2500,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 150 70\"><rect x=\"1\" y=\"1\" width=\"148\" height=\"68\" rx=\"3\" fill=\"#e4d0b0\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>",
+      "note": "添心計價：書桌&電視吊櫃-D60XH40內"
+    },
+    {
+      "name": "L型電腦桌",
+      "width": 140,
+      "depth": 120,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 140 120\"><path d=\"M2 2 H138 V66 H59 V118 H2 Z\" fill=\"#d6c7b4\" stroke=\"#8d6e63\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "人體工學辦公椅",
+      "width": 65,
+      "depth": 65,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 65 65\"><ellipse cx=\"32.5\" cy=\"32.5\" rx=\"30.5\" ry=\"30.5\" fill=\"#9ca3af\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "活動抽屜櫃",
+      "width": 42,
+      "depth": 50,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 42 50\"><rect x=\"1\" y=\"1\" width=\"40\" height=\"48\" rx=\"3\" fill=\"#e8dcc8\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "桌上螢幕組",
+      "width": 60,
+      "depth": 20,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 20\"><rect x=\"1\" y=\"1\" width=\"58\" height=\"18\" rx=\"3\" fill=\"#334155\" stroke=\"#1e293b\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "現代吸頂燈",
+      "width": 50,
+      "depth": 50,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 50 50\"><circle cx=\"25.0\" cy=\"25.0\" r=\"23.0\" fill=\"#f3e2b8\" stroke=\"#8a6a32\" stroke-width=\"2\"/><circle cx=\"25.0\" cy=\"25.0\" r=\"3\" fill=\"#6b4f32\"/></svg>",
+      "allowOverlap": true
+    },
+    {
+      "name": "餐桌吊燈",
+      "width": 40,
+      "depth": 40,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 40 40\"><circle cx=\"20.0\" cy=\"20.0\" r=\"18.0\" fill=\"#f3e2b8\" stroke=\"#8a6a32\" stroke-width=\"2\"/><circle cx=\"20.0\" cy=\"20.0\" r=\"3\" fill=\"#6b4f32\"/></svg>",
+      "allowOverlap": true
+    },
+    {
+      "name": "軌道燈",
+      "width": 120,
+      "depth": 8,
+      "unitPrice": 1000,
+      "pricingType": "number",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 8\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"6\" rx=\"3\" fill=\"#f3e2b8\" stroke=\"#8a6a32\" stroke-width=\"2\"/></svg>",
+      "allowOverlap": true,
+      "note": "添心計價：軌道燈/一米"
+    },
+    {
+      "name": "壁燈",
+      "width": 16,
+      "depth": 12,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家具",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 16 12\"><circle cx=\"8.0\" cy=\"6.0\" r=\"4.0\" fill=\"#f3e2b8\" stroke=\"#8a6a32\" stroke-width=\"2\"/><circle cx=\"8.0\" cy=\"6.0\" r=\"3\" fill=\"#6b4f32\"/></svg>",
+      "allowOverlap": true
+    }
+  ],
+  "家電": [
+    {
+      "name": "冰箱",
+      "width": 70,
+      "depth": 70,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "./images/冰箱.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "洗衣機",
+      "width": 60,
+      "depth": 60,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "./images/洗衣機.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "爐台",
+      "width": 75,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "./images/爐台.jpg"
+    },
+    {
+      "name": "對開雙門大冰箱",
+      "width": 90,
+      "depth": 72,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 72\"><rect x=\"2\" y=\"2\" width=\"86\" height=\"68\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"45.0\" cy=\"36.0\" r=\"15.84\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "三門冰箱",
+      "width": 70,
+      "depth": 68,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 70 68\"><rect x=\"2\" y=\"2\" width=\"66\" height=\"64\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"35.0\" cy=\"34.0\" r=\"14.96\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "洗脫烘堆疊機",
+      "width": 60,
+      "depth": 64,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 64\"><rect x=\"2\" y=\"2\" width=\"56\" height=\"60\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"30.0\" cy=\"32.0\" r=\"13.2\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "直立洗衣機",
+      "width": 58,
+      "depth": 58,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 58 58\"><rect x=\"2\" y=\"2\" width=\"54\" height=\"54\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"29.0\" cy=\"29.0\" r=\"12.76\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "烘衣機",
+      "width": 60,
+      "depth": 62,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 62\"><rect x=\"2\" y=\"2\" width=\"56\" height=\"58\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"30.0\" cy=\"31.0\" r=\"13.2\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "IH雙口爐",
+      "width": 75,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "#d6d3d1",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 75 45\"><rect x=\"2\" y=\"2\" width=\"71\" height=\"41\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"37.5\" cy=\"22.5\" r=\"9.9\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "抽油煙機",
+      "width": 90,
+      "depth": 50,
+      "unitPrice": 0,
+      "pricingType": "#cbd5e1",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 50\"><rect x=\"2\" y=\"2\" width=\"86\" height=\"46\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"45.0\" cy=\"25.0\" r=\"11.0\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "嵌入式烤箱",
+      "width": 60,
+      "depth": 56,
+      "unitPrice": 0,
+      "pricingType": "#e7e5e4",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 56\"><rect x=\"2\" y=\"2\" width=\"56\" height=\"52\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"30.0\" cy=\"28.0\" r=\"12.32\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "微波爐",
+      "width": 50,
+      "depth": 38,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 50 38\"><rect x=\"2\" y=\"2\" width=\"46\" height=\"34\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"25.0\" cy=\"19.0\" r=\"8.36\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "洗碗機",
+      "width": 60,
+      "depth": 60,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 60\"><rect x=\"2\" y=\"2\" width=\"56\" height=\"56\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"30.0\" cy=\"30.0\" r=\"13.2\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "烘碗機",
+      "width": 60,
+      "depth": 40,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 40\"><rect x=\"2\" y=\"2\" width=\"56\" height=\"36\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"30.0\" cy=\"20.0\" r=\"8.8\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "壁掛式冷氣",
+      "width": 90,
+      "depth": 22,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 90 22\"><rect x=\"1\" y=\"1\" width=\"88\" height=\"20\" rx=\"3\" fill=\"#f8fafc\" stroke=\"#94a3b8\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "落地立扇",
+      "width": 45,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 45 45\"><circle cx=\"22.5\" cy=\"22.5\" r=\"20.5\" fill=\"#f3e2b8\" stroke=\"#8a6a32\" stroke-width=\"2\"/><circle cx=\"22.5\" cy=\"22.5\" r=\"3\" fill=\"#6b4f32\"/></svg>"
+    },
+    {
+      "name": "除濕機",
+      "width": 36,
+      "depth": 24,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 36 24\"><rect x=\"2\" y=\"2\" width=\"32\" height=\"20\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"18.0\" cy=\"12.0\" r=\"5.28\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "掃地機器人基座",
+      "width": 40,
+      "depth": 35,
+      "unitPrice": 0,
+      "pricingType": "#e2e8f0",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "家電",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 40 35\"><rect x=\"2\" y=\"2\" width=\"36\" height=\"31\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"20.0\" cy=\"17.5\" r=\"7.7\" fill=\"#94a3b8\"/></svg>"
+    }
+  ],
+  "衛浴設備": [
+    {
+      "name": "馬桶",
+      "width": 40,
+      "depth": 70,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "./images/馬桶.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "洗手台",
+      "width": 60,
+      "depth": 45,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "./images/洗手台.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "浴缸",
+      "width": 150,
+      "depth": 75,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "./images/浴缸.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "淋浴間",
+      "width": 90,
+      "depth": 90,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 70,
+      "group": "衛浴設備",
+      "img": "./images/淋浴間.jpg",
+      "note": "放樣用"
+    },
+    {
+      "name": "免治馬桶",
+      "width": 42,
+      "depth": 72,
+      "unitPrice": 0,
+      "pricingType": "#f8fafc",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 42 72\"><rect x=\"2\" y=\"2\" width=\"38\" height=\"68\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"21.0\" cy=\"36.0\" r=\"9.24\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "壁掛馬桶",
+      "width": 38,
+      "depth": 54,
+      "unitPrice": 0,
+      "pricingType": "#f8fafc",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 38 54\"><rect x=\"2\" y=\"2\" width=\"34\" height=\"50\" rx=\"3\" fill=\"#e5e7eb\" stroke=\"#64748b\" stroke-width=\"2\"/><circle cx=\"19.0\" cy=\"27.0\" r=\"8.36\" fill=\"#94a3b8\"/></svg>"
+    },
+    {
+      "name": "雙人浴櫃洗手台",
+      "width": 120,
+      "depth": 50,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 50\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"48\" rx=\"3\" fill=\"#f4f0ea\" stroke=\"#94a3b8\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "獨立蛋型浴缸",
+      "width": 160,
+      "depth": 80,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 160 80\"><ellipse cx=\"80.0\" cy=\"40.0\" rx=\"78.0\" ry=\"38.0\" fill=\"#f8fafc\" stroke=\"#8a5a32\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "L型乾濕分離淋浴間",
+      "width": 120,
+      "depth": 90,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 70,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 120 90\"><rect x=\"1\" y=\"1\" width=\"118\" height=\"88\" rx=\"3\" fill=\"#e0f2fe\" stroke=\"#7dd3fc\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "鏡櫃",
+      "width": 70,
+      "depth": 14,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 70 14\"><rect x=\"1\" y=\"1\" width=\"68\" height=\"12\" rx=\"3\" fill=\"#dbeafe\" stroke=\"#64748b\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "電熱毛巾架",
+      "width": 50,
+      "depth": 12,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 50 12\"><rect x=\"1\" y=\"1\" width=\"48\" height=\"10\" rx=\"3\" fill=\"#e2e8f0\" stroke=\"#64748b\" stroke-width=\"2\"/></svg>"
+    },
+    {
+      "name": "陽台洗衣槽",
+      "width": 60,
+      "depth": 50,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "衛浴設備",
+      "img": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" preserveAspectRatio=\"none\" viewBox=\"0 0 60 50\"><rect x=\"1\" y=\"1\" width=\"58\" height=\"48\" rx=\"3\" fill=\"#f1f5f9\" stroke=\"#94a3b8\" stroke-width=\"2\"/></svg>"
+    }
+  ],
+  "水電工程": [
+    {
+      "name": "9cm崁燈",
+      "width": 9,
+      "depth": 9,
+      "unitPrice": 1000,
+      "pricingType": "number",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "水電工程",
+      "img": "./images/9cm崁燈.jpg",
+      "note": "添心計價：9.5cm嵌燈"
+    },
+    {
+      "name": "15cm崁燈",
+      "width": 15,
+      "depth": 15,
+      "unitPrice": 1100,
+      "pricingType": "number",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "水電工程",
+      "img": "./images/15cm崁燈.jpg",
+      "note": "添心計價：15cm嵌燈"
+    },
+    {
+      "name": "開關",
+      "width": 8,
+      "depth": 8,
+      "unitPrice": 1300,
+      "pricingType": "number",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "水電工程",
+      "img": "./images/開關.jpg",
+      "note": "添心計價：開關拉線 /一切 增加一切+200-一般"
+    },
+    {
+      "name": "插座",
+      "width": 8,
+      "depth": 8,
+      "unitPrice": 1170,
+      "pricingType": "number",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "水電工程",
+      "img": "./images/插座.jpg",
+      "note": "添心計價：插座拉線新增/移位-一般作法"
+    },
+    {
+      "name": "吊扇",
+      "width": 120,
+      "depth": 120,
+      "unitPrice": 0,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "defaultOpacity": 80,
+      "group": "水電工程",
+      "img": "./images/吊扇.jpg"
+    },
+    {
+      "name": "插座(新增/位移)",
+      "width": 15.0,
+      "depth": 15.0,
+      "unitPrice": 1170.0,
+      "pricingType": "number",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "",
+      "group": "水電工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "開關位移",
+      "width": 15.0,
+      "depth": 15.0,
+      "unitPrice": 1300.0,
+      "pricingType": "number",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "",
+      "group": "水電工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "冷氣排水",
+      "width": 15.0,
+      "depth": 15.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "",
+      "group": "水電工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "嵌燈(15CM)",
+      "width": 15.0,
+      "depth": 15.0,
+      "unitPrice": 1100.0,
+      "pricingType": "number",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "",
+      "group": "水電工程",
+      "addonsConfig": [],
+      "img": ""
+    }
+  ],
+  "其他工程": [
+    {
+      "name": "樓梯",
+      "width": 90,
+      "depth": 240,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "其他工程",
+      "img": "./images/樓梯.jpg"
+    },
+    {
+      "name": "結構柱",
+      "width": 40,
+      "depth": 40,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "defaultOpacity": 95,
+      "group": "其他工程"
+    },
+    {
+      "name": "推拉門 (二片)",
+      "width": 150.0,
+      "depth": 10.0,
+      "unitPrice": 23100.0,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 80,
+      "note": "雙片交疊設計",
+      "group": "其他工程",
+      "addonsConfig": [
+        {
+          "name": "區隔條(150cm以內)",
+          "unit": "條",
+          "price": 500.0
+        },
+        {
+          "name": "緩衝滑輪(義式)",
+          "unit": "式",
+          "price": 4000.0
+        },
+        {
+          "name": "軌道尺寸",
+          "unit": "尺",
+          "price": 600.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "推拉門 (單門)",
+      "width": 150.0,
+      "depth": 10.0,
+      "unitPrice": 11550.0,
+      "pricingType": "cai",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 80,
+      "note": "帶開啟方向箭頭",
+      "group": "其他工程",
+      "addonsConfig": [
+        {
+          "name": "區隔條(150cm以內)",
+          "unit": "條",
+          "price": 500.0
+        },
+        {
+          "name": "緩衝滑輪(義式)",
+          "unit": "式",
+          "price": 4000.0
+        },
+        {
+          "name": "軌道尺寸",
+          "unit": "尺",
+          "price": 600.0
+        }
+      ],
+      "img": ""
+    }
+  ],
+  "比例尺": [
+    {
+      "name": "比例尺(300cm)",
+      "width": 300.0,
+      "depth": 10.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 70,
+      "note": "放樣用",
+      "group": "比例尺",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "比例尺(90cm)",
+      "width": 90.0,
+      "depth": 10.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 70,
+      "note": "放樣用",
+      "group": "比例尺",
+      "addonsConfig": [],
+      "img": ""
+    }
+  ],
+  "木作工程": [
+    {
+      "name": "門片(90cm)",
+      "width": 90.0,
+      "depth": 90.0,
+      "unitPrice": 0.0,
+      "pricingType": "width",
+      "adjustable": "both",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "冷氣包管",
+      "width": 150.0,
+      "depth": 15.0,
+      "unitPrice": 800.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "30",
+      "defaultOpacity": 65,
+      "note": "",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "冷氣包管+窗簾盒",
+      "width": 150.0,
+      "depth": 15.0,
+      "unitPrice": 1000.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "30",
+      "defaultOpacity": 65,
+      "note": "",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "單面隔間牆-矽酸鈣",
+      "width": 120.0,
+      "depth": 6.0,
+      "unitPrice": 1200.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "6",
+      "defaultOpacity": 65,
+      "note": "H270CM以內",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "雙面隔間牆-矽酸鈣",
+      "width": 120.0,
+      "depth": 8.5,
+      "unitPrice": 1450.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "8.5",
+      "defaultOpacity": 65,
+      "note": "H270CM以內",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "電視牆",
+      "width": 240.0,
+      "depth": 10.0,
+      "unitPrice": 1800.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "10",
+      "defaultOpacity": 65,
+      "note": "",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "平釘天花板",
+      "width": 180.0,
+      "depth": 180.0,
+      "unitPrice": 3400.0,
+      "pricingType": "area",
+      "adjustable": "both",
+      "depthOptions": "",
+      "defaultOpacity": 55,
+      "note": "矽酸鈣/集層角材",
+      "group": "木作工程",
+      "addonsConfig": [
+        {
+          "name": "冷氣上方加開迴風口",
+          "unit": "處",
+          "price": 2000.0
+        },
+        {
+          "name": "天花板維修孔",
+          "unit": "處",
+          "price": 1500.0
+        },
+        {
+          "name": "特殊加工(留縫)",
+          "unit": "公分",
+          "price": 20.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "半腰背牆-單面",
+      "width": 210.0,
+      "depth": 10.0,
+      "unitPrice": 1800.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "10",
+      "defaultOpacity": 90,
+      "note": "",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "半腰背牆-雙面",
+      "width": 210.0,
+      "depth": 10.0,
+      "unitPrice": 2500.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "10",
+      "defaultOpacity": 90,
+      "note": "",
+      "group": "木作工程",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "木作輕隔間牆",
+      "width": 120,
+      "depth": 8,
+      "unitPrice": 1200,
+      "pricingType": "width",
+      "adjustable": "none",
+      "defaultOpacity": 90,
+      "group": "木作工程",
+      "img": "",
+      "note": "添心計價：單面隔間牆-矽酸鈣",
+      "height": 240
+    }
+  ],
+  "地板工程": [
+    {
+      "name": "超耐磨木地板",
+      "width": 180.0,
+      "depth": 180.0,
+      "unitPrice": 3950.0,
+      "pricingType": "area",
+      "adjustable": "both",
+      "depthOptions": "",
+      "defaultOpacity": 65,
+      "note": "8mm/附靜音墊/含損耗",
+      "group": "地板工程",
+      "addonsConfig": [
+        {
+          "name": "升級12mm",
+          "unit": "坪",
+          "price": 4800.0
+        },
+        {
+          "name": "基本坪5坪不足加收2500",
+          "unit": "式",
+          "price": 2500.0
+        },
+        {
+          "name": "傢俱位移",
+          "unit": "式",
+          "price": 2500.0
+        }
+      ],
+      "img": ""
+    }
+  ],
+  "櫃體": [
+    {
+      "name": "開門衣櫃",
+      "width": 120.0,
+      "depth": 60.0,
+      "unitPrice": 6100.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "60",
+      "defaultOpacity": 90,
+      "note": "H240CM",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(大)",
+          "unit": "組",
+          "price": 2000.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        },
+        {
+          "name": "NJ型把手",
+          "unit": "公分",
+          "price": 20.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "書桌(D60)",
+      "width": 90.0,
+      "depth": 60.0,
+      "unitPrice": 2500.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "60",
+      "defaultOpacity": 90,
+      "note": "不含美背/約2尺一抽",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(大)",
+          "unit": "組",
+          "price": 2000.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "書桌(D40)",
+      "width": 90.0,
+      "depth": 40.0,
+      "unitPrice": 2000.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "40",
+      "defaultOpacity": 90,
+      "note": "不含美背/約2尺一抽",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "廚房中島",
+      "width": 180.0,
+      "depth": 90.0,
+      "unitPrice": 3500.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "H90CM/人造石另計",
+      "group": "櫃體",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "廚具",
+      "width": 240.0,
+      "depth": 60.0,
+      "unitPrice": 0.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "60",
+      "defaultOpacity": 90,
+      "note": "放樣用",
+      "group": "櫃體",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "電器櫃(D60)",
+      "width": 60.0,
+      "depth": 60.0,
+      "unitPrice": 6100.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "60",
+      "defaultOpacity": 90,
+      "note": "H240CM",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "電器拉盤",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "半腰鞋櫃",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 3300.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "40",
+      "defaultOpacity": 90,
+      "note": "H120CM",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "高櫃(D40)",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 5200.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "40",
+      "defaultOpacity": 90,
+      "note": "H240CM",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        },
+        {
+          "name": "NJ型把手",
+          "unit": "公分",
+          "price": 20.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "高櫃(D60)",
+      "width": 80.0,
+      "depth": 60.0,
+      "unitPrice": 6100.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "60",
+      "defaultOpacity": 90,
+      "note": "H240CM",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        },
+        {
+          "name": "NJ型把手",
+          "unit": "公分",
+          "price": 20.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "高鞋櫃",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 5800.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "40",
+      "defaultOpacity": 90,
+      "note": "H240CM",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        },
+        {
+          "name": "NJ型把手",
+          "unit": "公分",
+          "price": 20.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "吊櫃",
+      "width": 80.0,
+      "depth": 35.0,
+      "unitPrice": 3300.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "35",
+      "defaultOpacity": 40,
+      "note": "",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "化妝台",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 2000.0,
+      "pricingType": "width",
+      "adjustable": "both",
+      "depthOptions": "",
+      "defaultOpacity": 80,
+      "note": "含鏡面示意",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 2000.0
+        },
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        },
+        {
+          "name": "NJ型把手",
+          "unit": "公分",
+          "price": 20.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "包外門片 (10cm)",
+      "width": 90.0,
+      "depth": 12.0,
+      "unitPrice": 1500.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 80,
+      "note": "10cm口框+2cm門片",
+      "group": "櫃體",
+      "addonsConfig": [
+        {
+          "name": "斜把手",
+          "unit": "公分",
+          "price": 9.0
+        },
+        {
+          "name": "側板/封板",
+          "unit": "才",
+          "price": 200.0
+        }
+      ],
+      "img": ""
+    }
+  ],
+  "家具家電": [
+    {
+      "name": "雙人床(KING)",
+      "width": 182.0,
+      "depth": 212.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "放樣用",
+      "group": "家具家電",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "雙人床(QUEEN)",
+      "width": 182.0,
+      "depth": 188.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "放樣用",
+      "group": "家具家電",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "雙人床",
+      "width": 152.0,
+      "depth": 188.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "放樣用",
+      "group": "家具家電",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "邊几",
+      "width": 50.0,
+      "depth": 50.0,
+      "unitPrice": 0.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "放樣用",
+      "group": "家具家電",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "電視(55吋)",
+      "width": 122.0,
+      "depth": 8.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "放樣用",
+      "group": "家具家電",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "吧台椅",
+      "width": 40.0,
+      "depth": 40.0,
+      "unitPrice": 0.0,
+      "pricingType": "width",
+      "adjustable": "width",
+      "depthOptions": "",
+      "defaultOpacity": 90,
+      "note": "放樣用",
+      "group": "家具家電",
+      "addonsConfig": [],
+      "img": ""
+    }
+  ],
+  "油漆工程": [
+    {
+      "name": "油漆-水泥漆",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 80,
+      "note": "計價用標註-水泥漆用",
+      "group": "油漆工程",
+      "addonsConfig": [
+        {
+          "name": "天花板/牆面",
+          "unit": "坪",
+          "price": 1650.0
+        },
+        {
+          "name": "冷氣包管",
+          "unit": "尺",
+          "price": 400.0
+        },
+        {
+          "name": "窗簾盒",
+          "unit": "處",
+          "price": 2000.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "油漆-乳膠漆",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 80,
+      "note": "計價用標註-乳膠漆用",
+      "group": "油漆工程",
+      "addonsConfig": [
+        {
+          "name": "天花板/牆面",
+          "unit": "坪",
+          "price": 2300.0
+        },
+        {
+          "name": "冷氣包管",
+          "unit": "尺",
+          "price": 500.0
+        },
+        {
+          "name": "窗簾盒",
+          "unit": "處",
+          "price": 2250.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "藝術漆",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 60,
+      "note": "",
+      "group": "油漆工程",
+      "addonsConfig": [
+        {
+          "name": "施曼特-3坪內",
+          "unit": "式",
+          "price": 8000.0
+        },
+        {
+          "name": "色牆-3坪內",
+          "unit": "式",
+          "price": 6000.0
+        },
+        {
+          "name": "質感漆-3坪內",
+          "unit": "式",
+          "price": 24000.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "木作後局部損傷修補/櫃體填縫",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 60,
+      "note": "施工中造成的損傷補修,櫃體側邊收邊",
+      "group": "油漆工程",
+      "addonsConfig": [
+        {
+          "name": "空間數量",
+          "unit": "間",
+          "price": 4000.0
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "細清後全室修補(每次)",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 4000.0,
+      "pricingType": "fixed",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 60,
+      "note": "依次計價,正常一次可完成",
+      "group": "油漆工程",
+      "addonsConfig": [],
+      "img": ""
+    }
+  ],
+  "保護工程": [
+    {
+      "name": "保護工程",
+      "width": 80.0,
+      "depth": 40.0,
+      "unitPrice": 0.0,
+      "pricingType": "none",
+      "adjustable": "none",
+      "depthOptions": "",
+      "defaultOpacity": 60,
+      "note": "室內部份保護",
+      "group": "保護工程",
+      "addonsConfig": [
+        {
+          "name": "施工面積",
+          "unit": "坪",
+          "price": 650.0
+        },
+        {
+          "name": "廚具/重要物品保護",
+          "unit": "處",
+          "price": 1500.0
+        },
+        {
+          "name": "癈料清運",
+          "unit": "式",
+          "price": 4000.0
+        }
+      ],
+      "img": ""
+    }
+  ],
+  "添心招牌": [
+    {
+      "name": "大理石紋電視牆",
+      "width": 240,
+      "depth": 12,
+      "height": 240,
+      "unitPrice": 1800,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "電視牆壁板；直向黑鈦金屬嵌條；石紋面材另計",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "圓弧導角石紋藏光電視牆",
+      "width": 260,
+      "depth": 14,
+      "height": 240,
+      "unitPrice": 2000,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "系統板電視牆；圓弧導角；周圍暖光 LED",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "樂土清水模電視牆",
+      "width": 240,
+      "depth": 10,
+      "height": 240,
+      "unitPrice": 1800,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "電視牆壁板；樂土／清水模藝術塗料另依油漆工程計價",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "木格柵造型牆",
+      "width": 180,
+      "depth": 12,
+      "height": 240,
+      "unitPrice": 3000,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "格柵板-現成材料直釘；隱藏門",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "添心懸浮電視櫃",
+      "width": 240,
+      "depth": 42,
+      "height": 42,
+      "unitPrice": 2000,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "H55CM內；底部留空＋暖光間接底燈；石紋檯面",
+      "group": "添心招牌",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500
+        },
+        {
+          "name": "間接照明",
+          "unit": "尺",
+          "price": 600
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "玄關懸空感應燈鞋櫃",
+      "width": 140,
+      "depth": 38,
+      "height": 78,
+      "unitPrice": 3300,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "開門半腰櫃；底部懸空感應燈；中空置物台＋抽屜",
+      "group": "添心招牌",
+      "addonsConfig": [
+        {
+          "name": "抽屜(中)",
+          "unit": "組",
+          "price": 1500
+        },
+        {
+          "name": "國際牌嵌入式紅外線人體感應器",
+          "unit": "組",
+          "price": 2000
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "中空茶鏡餐邊櫃",
+      "width": 180,
+      "depth": 42,
+      "height": 210,
+      "unitPrice": 5200,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "三門吊櫃＋木紋中空台＋背牆鏡面＋上下暖光燈條",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "木格柵玄關屏風",
+      "width": 120,
+      "depth": 12,
+      "height": 240,
+      "unitPrice": 3000,
+      "pricingType": "width",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "格柵板-現成材料直釘",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "黑框長虹霧玻屏風",
+      "width": 140,
+      "depth": 10,
+      "height": 220,
+      "unitPrice": 550,
+      "pricingType": "cai",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "鋁框推拉門玻璃才價；長虹／霧玻幾何拼接",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "黑框霧玻拉門",
+      "width": 160,
+      "depth": 8,
+      "height": 220,
+      "unitPrice": 11550,
+      "pricingType": "cai",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "推拉門（單門）才價；黑框霧玻滑門",
+      "group": "添心招牌",
+      "addonsConfig": [
+        {
+          "name": "區隔條(150cm以內)",
+          "unit": "條",
+          "price": 500
+        },
+        {
+          "name": "緩衝滑輪(義式)",
+          "unit": "式",
+          "price": 4000
+        },
+        {
+          "name": "軌道尺寸",
+          "unit": "尺",
+          "price": 600
+        }
+      ],
+      "img": ""
+    },
+    {
+      "name": "石紋檯面收納茶几",
+      "width": 120,
+      "depth": 60,
+      "height": 40,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "放樣用；石紋檯面多功能收納",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "大理石子母雙圓茶几",
+      "width": 90,
+      "depth": 90,
+      "height": 42,
+      "unitPrice": 0,
+      "pricingType": "none",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "放樣用；大理石子母雙圓",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "天花板黑色軌道燈",
+      "width": 120,
+      "depth": 8,
+      "height": 8,
+      "unitPrice": 1000,
+      "pricingType": "number",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "軌道燈/一米；含安裝",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    },
+    {
+      "name": "黑框雙頭盒燈",
+      "width": 24,
+      "depth": 12,
+      "height": 8,
+      "unitPrice": 2000,
+      "pricingType": "number",
+      "adjustable": "both",
+      "defaultOpacity": 90,
+      "note": "1X2盒燈；含水電安裝",
+      "group": "添心招牌",
+      "addonsConfig": [],
+      "img": ""
+    }
+  ]
+}
