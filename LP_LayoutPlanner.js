@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=24';
+} from './LP_core.js?v=25';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=24';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=24';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=24';
+} from './LP_3D_furniture.js?v=25';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=25';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=25';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +48,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=24';
+} from './LP_room_layout.js?v=25';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=24';
+} from './LP_quotation_budgetweb_export.js?v=25';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=24';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=24';
+} from './LP_glbLoader.js?v=25';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=25';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=24';
+} from './LP_cabinet_style.js?v=25';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +81,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=24';
+} from './LP_designpro.js?v=25';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=24';
+} from './LP_tanxin_quote.js?v=25';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -149,8 +149,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=24&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=24';
+        ? `./LP_3DViewer.js?v=25&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=25';
 }
 
 async function ensureLp3dViewer() {
@@ -7483,6 +7483,7 @@ function showDesignFilesDownloadComplete(dateString) {
 
 function zoomViewAtClientPoint(newScale, clientX, clientY) {
     if (newScale < 0.1 || newScale > 5.0) return;
+    if (Math.abs(newScale - (viewScale || 1)) < 0.0001) return;
     const wrapper = document.getElementById('canvas-wrapper');
     const oldScale = viewScale || 1;
     const canvasRect = canvas.getBoundingClientRect();
@@ -7494,6 +7495,28 @@ function zoomViewAtClientPoint(newScale, clientX, clientY) {
         wrapper.scrollLeft += (nextRect.left + localX * newScale) - clientX;
         wrapper.scrollTop += (nextRect.top + localY * newScale) - clientY;
     }
+}
+
+function zoomViewAroundViewportCenter(nextScale) {
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper) {
+        updateViewZoom(nextScale);
+        return;
+    }
+    const rect = wrapper.getBoundingClientRect();
+    zoomViewAtClientPoint(nextScale, rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+
+function stepViewZoom(direction) {
+    const factor = direction > 0 ? 1.18 : 1 / 1.18;
+    const next = Math.min(3, Math.max(0.2, (viewScale || 1) * factor));
+    zoomViewAroundViewportCenter(next);
+    return Math.round((viewScale || 1) * 100);
+}
+
+function resetViewZoom() {
+    zoomViewAroundViewportCenter(1);
+    return 100;
 }
 
 function getViewCenterCanvasPoint() {
@@ -8388,6 +8411,9 @@ window.onload = () => {
         snapSelectedToWall,
         updateSelectedDimensions,
         fitView: fitViewToLayout,
+        stepViewZoom,
+        resetViewZoom,
+        getViewScale: () => viewScale,
         mirrorSelected: () => {
             mirrorSelectedCab();
             scheduleLp3dRebuild();
