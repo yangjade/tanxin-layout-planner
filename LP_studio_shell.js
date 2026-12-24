@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=23';
-import { openPhotorealStudio } from './LP_photoreal.js?v=23';
+} from './LP_studio_ui.js?v=24';
+import { openPhotorealStudio } from './LP_photoreal.js?v=24';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=23';
-import { isCurvedWallName } from './LP_curved_walls.js?v=23';
+} from './LP_designpro.js?v=24';
+import { isCurvedWallName } from './LP_curved_walls.js?v=24';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -442,6 +442,21 @@ function positionQuickActions() {
     bar.style.top = `${top}px`;
 }
 
+function syncPriceInspector() {
+    const block = document.getElementById('ux-price-block');
+    const input = document.getElementById('ux-price-input');
+    const reset = document.getElementById('ux-price-reset');
+    const info = studio()?.getSelectedPriceInfo?.();
+    if (!block || !input) return;
+    if (!info) {
+        block.hidden = true;
+        return;
+    }
+    block.hidden = false;
+    if (document.activeElement !== input) input.value = String(Math.round(Number(info.unitPrice) || 0));
+    if (reset) reset.hidden = !info.custom;
+}
+
 function syncInspectorFromSelection() {
     const api = studio();
     const cab = api?.getSelectedCabinet?.();
@@ -455,6 +470,8 @@ function syncInspectorFromSelection() {
     const furnitureOnly = document.querySelectorAll('#ux-selected-extra .ux-slider-row, #ux-mat-swatches, #ux-act-rot-ccw, #ux-act-rot, #ux-act-dup, #ux-act-snap');
     if (!cab && !area) {
         if (extra) extra.style.display = 'none';
+        const priceBlockEmpty = document.getElementById('ux-price-block');
+        if (priceBlockEmpty) priceBlockEmpty.hidden = true;
         const wallPresetsEmpty = document.getElementById('ux-wall-thickness-presets');
         if (wallPresetsEmpty) wallPresetsEmpty.hidden = true;
         const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
@@ -470,6 +487,7 @@ function syncInspectorFromSelection() {
         return;
     }
     if (extra) extra.style.display = 'block';
+    syncPriceInspector();
     if (cab) {
         furnitureOnly.forEach((el) => { el.hidden = false; el.style.display = ''; });
         const wallPresetsCab = document.getElementById('ux-wall-thickness-presets');
@@ -1051,6 +1069,20 @@ function bindUi() {
                 applyDim();
             }
         });
+    });
+    const commitPriceInput = (commit) => {
+        const input = document.getElementById('ux-price-input');
+        if (!input || input.value === '') return;
+        studio()?.setSelectedUnitPrice?.(input.value, { commit });
+    };
+    document.getElementById('ux-price-input')?.addEventListener('input', () => commitPriceInput(false));
+    document.getElementById('ux-price-input')?.addEventListener('change', () => commitPriceInput(true));
+    document.getElementById('ux-price-input')?.addEventListener('blur', () => commitPriceInput(true));
+    document.getElementById('ux-price-reset')?.addEventListener('click', () => {
+        studio()?.resetSelectedUnitPrice?.();
+    });
+    document.getElementById('ux-price-apply-catalog')?.addEventListener('click', () => {
+        studio()?.applySelectedPriceToCatalog?.();
     });
     document.getElementById('ux-wall-thickness-presets')?.addEventListener('click', (e) => {
         const btn = e.target.closest?.('[data-wall-thickness]');

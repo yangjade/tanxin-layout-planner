@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=23';
+} from './LP_core.js?v=24';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=23';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=23';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=23';
+} from './LP_3D_furniture.js?v=24';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=24';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=24';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +48,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=23';
+} from './LP_room_layout.js?v=24';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=23';
+} from './LP_quotation_budgetweb_export.js?v=24';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=23';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=23';
+} from './LP_glbLoader.js?v=24';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=24';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=23';
+} from './LP_cabinet_style.js?v=24';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +81,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=23';
+} from './LP_designpro.js?v=24';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=23';
+} from './LP_tanxin_quote.js?v=24';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -149,8 +149,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=23&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=23';
+        ? `./LP_3DViewer.js?v=24&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=24';
 }
 
 async function ensureLp3dViewer() {
@@ -237,6 +237,7 @@ let drawingSnapVertices = [];
 let drawnAreas = [];
 /** 報價單手動覆寫（lineKey → 欄位）；隨佈局儲存 */
 let quotationManualOverrides = {};
+const CUSTOM_PRICES_KEY = 'tanxin_lp_custom_prices_v1';
 let quoteExtras = [];
 let tanxinQuoteCatalog = { categories: [], taxRate: 0.05, taxNote: TANXIN_TAX_NOTE };
 let budgetEditMode = false;
@@ -335,8 +336,55 @@ const LP_GROUP_DISPLAY_ORDER = [
 let layerVisibility = {};
 
 // 價格計算函式（cmToFeet 見 LP_core.js）
+function catalogPriceKey(name, group) {
+    return `${String(group || '').trim()}::${String(name || '').trim()}`;
+}
+
+function readCustomCatalogPrices() {
+    try {
+        const raw = localStorage.getItem(CUSTOM_PRICES_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeCustomCatalogPrices(map) {
+    localStorage.setItem(CUSTOM_PRICES_KEY, JSON.stringify(map || {}));
+}
+
+function customCatalogPriceFor(name, group) {
+    const map = readCustomCatalogPrices();
+    const exact = map[catalogPriceKey(name, group)];
+    if (Number.isFinite(Number(exact))) return Number(exact);
+    const byName = map[catalogPriceKey(name, '')];
+    if (Number.isFinite(Number(byName))) return Number(byName);
+    return null;
+}
+
+function applyCustomCatalogPrices() {
+    const map = readCustomCatalogPrices();
+    Object.values(cabinetCategories).flat().forEach((item) => {
+        const custom = customCatalogPriceFor(item.name, item.group);
+        if (custom == null) return;
+        if (!Number.isFinite(Number(item.catalogUnitPrice))) item.catalogUnitPrice = Number(item.unitPrice) || 0;
+        item.unitPrice = custom;
+    });
+}
+
+function resolvedCabinetUnitPrice(cab) {
+    const stored = Number(cab?.data?.unitPrice);
+    if (Number.isFinite(stored)) return stored;
+    const custom = customCatalogPriceFor(cab?.data?.name, cab?.data?.group);
+    if (custom != null) return custom;
+    const catalog = findCatalogItemByName?.(cab?.data?.name);
+    return Number(catalog?.unitPrice) || 0;
+}
+
 function calculatePrice(cabinet) {
-    const { unitPrice, pricingType } = cabinet.data;
+    const unitPrice = resolvedCabinetUnitPrice(cabinet);
+    const pricingType = cabinet.data?.pricingType;
     const { currentW, currentH } = cabinet;
     let price = 0;
 
@@ -344,7 +392,7 @@ function calculatePrice(cabinet) {
     const depthFeet = cmToFeet(currentH);
 
     // 1. 基礎價格計算
-    if (pricingType === 'fixed' || pricingType === 'number') {
+    if (pricingType === 'fixed' || pricingType === 'number' || (pricingType === 'none' && unitPrice > 0)) {
         price = unitPrice;
     } else {
         switch (pricingType) {
@@ -544,8 +592,10 @@ async function loadLocalCatalog() {
             })).filter((item) => item.name && item.width && item.depth);
         }
         cabinetCategories = next;
+        applyCustomCatalogPrices();
         renderComponentList();
         renderLayerVisibilityPanel();
+        updateQuotation();
         return Object.values(cabinetCategories).flat().length;
     } catch (err) {
         console.warn('[LP] 本機元件庫載入失敗', err);
@@ -700,7 +750,9 @@ async function loadFromSheets() {
         }
 
         cabinetCategories = nextCategories;
+        applyCustomCatalogPrices();
         renderComponentList();
+        updateQuotation();
         renderLayerVisibilityPanel();
         if (!document.body.classList.contains('lp-studio')) {
             showGlobalNotification(`成功載入 ${Object.values(cabinetCategories).flat().length} 個元件`, 3000, 'success');
@@ -4092,7 +4144,10 @@ function calculateFullQuotation() {
 
     // A. 加入一般元件 (Cabinets)
     placedCabinets.forEach(cab => {
-        const { unitPrice, pricingType, name } = cab.data;
+        const catalogItem = findCatalogItemByName(cab.data?.name);
+        const pricingType = cab.data.pricingType || catalogItem?.pricingType || 'fixed';
+        const name = cab.data.name;
+        const unitPrice = resolvedCabinetUnitPrice(cab);
         const { currentW, currentH } = cab;
         let qty = 0;
         let unit = '尺';
@@ -4104,7 +4159,10 @@ function calculateFullQuotation() {
         else if (pricingType === 'area') { qty = Math.round((cmToFeet(currentW) * cmToFeet(currentH)) * 100) / 100; unit = '才'; }
         else if (pricingType === 'depth') { qty = cmToFeet(currentH); unit = '尺'; }
         else if (pricingType === 'cm') { qty = currentW; unit = 'cm'; }
-        else if (pricingType === 'none') { qty = 0; unit = ''; }
+        else if (pricingType === 'none') {
+            if (unitPrice > 0) { qty = 1; unit = '式'; }
+            else { qty = 0; unit = ''; }
+        }
         else { qty = cmToFeet(currentW); unit = '尺'; } // default width
 
         allItems.push({
@@ -4125,9 +4183,31 @@ function calculateFullQuotation() {
         });
     });
 
+    drawnAreas.forEach((area) => {
+        if (area.type !== 'wall') return;
+        const unitPrice = Number(area.unitPrice);
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0) return;
+        allItems.push({
+            source: 'wall',
+            id: area.id,
+            name: area.note || ((area.points || []).length === 2 ? '室內隔間牆' : '牆壁'),
+            group: area.linkedComponent?.group || '泥作工程',
+            unit: '式',
+            unitPrice,
+            quantity: 1,
+            pricingType: 'fixed',
+            addonsConfig: [],
+            addons: [],
+            customAddons: [],
+            note: area.note,
+            widthCm: 0,
+            heightCm: 0,
+        });
+    });
+
     // B. 加入繪製區域 (Areas: 天花板/地板)
     drawnAreas.forEach(area => {
-        if (area.type === 'wall') return; // 牆壁目前不計價
+        if (area.type === 'wall') return; // 未設單價的牆壁不列入報價
 
         const comp = area.linkedComponent || {};
         let name = comp.name || (area.type === 'floor' ? '超耐磨木地板' : '平釘天花板');
@@ -4146,7 +4226,7 @@ function calculateFullQuotation() {
             name: name,
             group: groupName,
             unit: '坪',
-            unitPrice: comp.unitPrice || (area.type === 'floor' ? 3950 : 3400), // 預設單價 fallback
+            unitPrice: Number.isFinite(Number(comp.unitPrice)) ? Number(comp.unitPrice) : (area.type === 'floor' ? 3950 : 3400),
             quantity: qty,
             pricingType: 'area',
             addonsConfig: comp.addonsConfig,
@@ -4228,6 +4308,8 @@ function calculateFullQuotation() {
                 isConstruction: item.source === 'area', // 標記來源
                 sourceType: item.source,
                 sourceId: item.id,
+                sourceIds: [item.id],
+                unitPrice: currentUnitPrice,
                 name: item.name,
                 group: item.group,
                 unit: currentUnit,
@@ -4246,6 +4328,7 @@ function calculateFullQuotation() {
         group.sizeLabel = group._sizeLabels.size <= 1
             ? (oneSize || '')
             : Array.from(group._sizeLabels).sort((a, b) => a.localeCompare(b, 'zh-Hant')).join('、');
+        if (!group.sourceIds.includes(item.id)) group.sourceIds.push(item.id);
         group.quantity += currentQty;
         group.totalPrice += basePrice;
 
@@ -4279,7 +4362,10 @@ function calculateFullQuotation() {
             unit: group.unit,
             group: group.group, // [新增] 傳遞群組
             quantity: group.quantity,
+            unitPrice: group.unitPrice,
             totalPrice: group.totalPrice,
+            sourceType: group.sourceType,
+            sourceIds: group.sourceIds || [],
             note: group.note,
             sizeLabel: group.sizeLabel || ''
         });
@@ -4295,7 +4381,10 @@ function calculateFullQuotation() {
                     unit: addon.unit,
                     group: group.group, // [新增] 副屬性跟隨主項目的群組
                     quantity: addon.quantity,
+                    unitPrice: addon.quantity ? addon.totalPrice / addon.quantity : addon.totalPrice,
                     totalPrice: addon.totalPrice,
+                    sourceType: group.sourceType,
+                    sourceIds: group.sourceIds || [],
                     note: '',
                     sizeLabel: ''
                 });
@@ -4399,6 +4488,10 @@ function getQuotationForDisplay() {
             if (o.name !== undefined) merged.name = o.name;
             if (o.unit !== undefined) merged.unit = o.unit;
             if (o.quantity !== undefined) merged.quantity = o.quantity;
+            if (o.unitPrice !== undefined) {
+                merged.unitPrice = o.unitPrice;
+                if (o.totalPrice === undefined) merged.totalPrice = (Number(merged.quantity) || 0) * (Number(o.unitPrice) || 0);
+            }
             if (o.totalPrice !== undefined) merged.totalPrice = o.totalPrice;
             if (o.note !== undefined) merged.note = o.note;
             if (o.sizeLabel !== undefined) merged.sizeLabel = o.sizeLabel;
@@ -4515,7 +4608,7 @@ function renderBudgetTable() {
             rows.push(`
                 <tr class="bg-gray-100 font-bold">
                     <td class="px-2 py-2 border-b text-center"></td>
-                    <td class="px-2 py-2 border-b text-gray-700" colspan="5">${escapeHtml(sanitizeFixtureDisplayName(item.name))}</td>
+                    <td class="px-2 py-2 border-b text-gray-700" colspan="6">${escapeHtml(sanitizeFixtureDisplayName(item.name))}</td>
                 </tr>`);
             return;
         }
@@ -4544,6 +4637,9 @@ function renderBudgetTable() {
                     <input type="number" step="any" class="budget-edit-input w-full border rounded px-1 py-0.5 text-sm text-center" data-line-key="${lk}" data-field="quantity" value="${qtyVal}">
                 </td>
                 <td class="px-2 py-2 border-b text-right">
+                    <input type="number" min="0" step="1" class="budget-unit-price-input" data-line-key="${lk}" value="${Number.isFinite(Number(item.unitPrice)) ? Number(item.unitPrice) : ''}" aria-label="單價">
+                </td>
+                <td class="px-2 py-2 border-b text-right" data-line-subtotal="${lk}">
                     <span class="budget-display-value">${priceVal ? '$' + Number(priceVal).toLocaleString() : ''}</span>
                     <input type="number" step="any" class="budget-edit-input w-full border rounded px-1 py-0.5 text-sm text-right" data-line-key="${lk}" data-field="totalPrice" value="${priceVal}">
                 </td>
@@ -4586,20 +4682,21 @@ function closeBudgetModal() {
  */
 function exportBudgetAsCSV() {
     const quotation = getQuotationForDisplay();
-    const headers = ['項次', '項目', '單位', '數量', '總價', '備註'];
+    const headers = ['項次', '項目', '單位', '數量', '單價', '小計', '備註'];
     let csvContent = headers.join(',') + '\n';
     let itemIndex = 1;
 
     quotation.lineItems.forEach(item => {
         if (item.isHeader) {
             // [新增] CSV 標題列
-            csvContent += `,"${item.name}",,,,\n`;
+            csvContent += `,"${item.name}",,,,,\n`;
         } else {
             const row = [
                 itemIndex++,
                 `"${item.name.replace(/"/g, '""')}"`, // 處理項目名稱中的引號
                 item.unit,
                 item.quantity > 0 ? item.quantity : '', // [修正] 0不顯示
+                Number.isFinite(Number(item.unitPrice)) ? Number(item.unitPrice) : '',
                 item.totalPrice > 0 ? item.totalPrice : '', // [修正] 0元不顯示
                 `"${quotationDisplaySpecNote(item).replace(/"/g, '""')}"` // 備註（含尺寸），對齊 BudgetWeb spec 欄
             ];
@@ -4608,9 +4705,9 @@ function exportBudgetAsCSV() {
     });
 
     // 加上總計
-    csvContent += `\n"","","","未稅工程合計","${quotation.grandTotal}",""\n`;
-    csvContent += `"","","","5%發票稅","${quotation.tax?.tax || 0}",""\n`;
-    csvContent += `"","","","含稅合計","${quotation.tax?.taxed || quotation.grandTotal}","${TANXIN_TAX_NOTE}"\n`;
+    csvContent += `\n"","","","","未稅工程合計","${quotation.grandTotal}",""\n`;
+    csvContent += `"","","","","5%發票稅","${quotation.tax?.tax || 0}",""\n`;
+    csvContent += `"","","","","含稅合計","${quotation.tax?.taxed || quotation.grandTotal}","${TANXIN_TAX_NOTE}"\n`;
 
     // 建立並下載 Blob
     const bom = new Uint8Array([0xEF, 0xBB, 0xBF]); // UTF-8 BOM，確保 Excel 正確讀取中文
@@ -4700,6 +4797,209 @@ function downloadQuoteExportDraftCsv() {
 }
 
 // [錯誤修正] 新增遺漏的 updateQuotation 函式
+function clampUnitPrice(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.round(n);
+}
+
+function selectedPriceTarget() {
+    const cab = placedCabinets.find((item) => item.id === selectedCabId);
+    if (cab) {
+        const catalog = findCatalogItemByName(cab.data?.name);
+        const catalogPrice = Number.isFinite(Number(cab.data?.catalogUnitPrice))
+            ? Number(cab.data.catalogUnitPrice)
+            : (customCatalogPriceFor(cab.data?.name, cab.data?.group) ?? (Number(catalog?.catalogUnitPrice ?? catalog?.unitPrice) || 0));
+        return {
+            kind: 'cabinet',
+            id: cab.id,
+            name: cab.data?.name || '',
+            group: cab.data?.group || '',
+            unitPrice: resolvedCabinetUnitPrice(cab),
+            catalogPrice,
+        };
+    }
+    const area = drawnAreas.find((item) => item.id === selectedAreaId);
+    if (!area) return null;
+    if (area.type === 'wall') {
+        const catalogPrice = Number.isFinite(Number(area.catalogUnitPrice)) ? Number(area.catalogUnitPrice) : 0;
+        return {
+            kind: 'wall',
+            id: area.id,
+            name: area.note || '牆壁',
+            group: '泥作工程',
+            unitPrice: Number(area.unitPrice) || 0,
+            catalogPrice,
+        };
+    }
+    const comp = area.linkedComponent || {};
+    const fallback = area.type === 'floor' ? 3950 : 3400;
+    const unitPrice = Number.isFinite(Number(comp.unitPrice)) ? Number(comp.unitPrice) : fallback;
+    const catalogPrice = Number.isFinite(Number(comp.catalogUnitPrice)) ? Number(comp.catalogUnitPrice) : fallback;
+    return {
+        kind: 'area',
+        id: area.id,
+        name: comp.name || (area.type === 'floor' ? '超耐磨木地板' : '平釘天花板'),
+        group: comp.group || (area.type === 'floor' ? '地板工程' : '木作'),
+        unitPrice,
+        catalogPrice,
+    };
+}
+
+function getSelectedPriceInfo() {
+    const target = selectedPriceTarget();
+    if (!target) return null;
+    return {
+        ...target,
+        custom: Number(target.unitPrice) !== Number(target.catalogPrice),
+    };
+}
+
+function writeUnitPriceToTarget(target, price) {
+    if (!target) return false;
+    if (target.kind === 'cabinet') {
+        const cab = placedCabinets.find((item) => item.id === target.id);
+        if (!cab) return false;
+        if (!Number.isFinite(Number(cab.data.catalogUnitPrice))) {
+            cab.data.catalogUnitPrice = resolvedCabinetUnitPrice(cab);
+        }
+        if (!cab.data.pricingType) {
+            cab.data.pricingType = findCatalogItemByName(cab.data?.name)?.pricingType || 'fixed';
+        }
+        cab.data.unitPrice = price;
+        return true;
+    }
+    const area = drawnAreas.find((item) => item.id === target.id);
+    if (!area) return false;
+    if (area.type === 'wall') {
+        if (!Number.isFinite(Number(area.catalogUnitPrice))) area.catalogUnitPrice = Number(area.unitPrice) || 0;
+        area.unitPrice = price;
+        return true;
+    }
+    if (!area.linkedComponent) area.linkedComponent = {};
+    if (!Number.isFinite(Number(area.linkedComponent.catalogUnitPrice))) {
+        area.linkedComponent.catalogUnitPrice = Number.isFinite(Number(area.linkedComponent.unitPrice))
+            ? Number(area.linkedComponent.unitPrice)
+            : (area.type === 'floor' ? 3950 : 3400);
+    }
+    area.linkedComponent.unitPrice = price;
+    return true;
+}
+
+function refreshPriceViews() {
+    updateQuotation();
+    refreshBudgetModalIfOpen();
+    notifyStudioUi();
+}
+
+function setSelectedUnitPrice(value, options = {}) {
+    const price = clampUnitPrice(value);
+    const target = selectedPriceTarget();
+    if (price == null || !target) return false;
+    if (Number(target.unitPrice) === price && options.commit !== true) return true;
+    if (!writeUnitPriceToTarget(target, price)) return false;
+    refreshPriceViews();
+    if (options.commit !== false) saveState();
+    return true;
+}
+
+function resetSelectedUnitPrice() {
+    const target = selectedPriceTarget();
+    if (!target) return false;
+    return setSelectedUnitPrice(target.catalogPrice, { commit: true });
+}
+
+function applySelectedPriceToCatalog() {
+    const target = selectedPriceTarget();
+    if (!target) return false;
+    const map = readCustomCatalogPrices();
+    map[catalogPriceKey(target.name, target.group)] = Number(target.unitPrice) || 0;
+    writeCustomCatalogPrices(map);
+    Object.values(cabinetCategories).flat().forEach((item) => {
+        if (item.name !== target.name) return;
+        if (!Number.isFinite(Number(item.catalogUnitPrice))) item.catalogUnitPrice = Number(item.unitPrice) || 0;
+        item.unitPrice = Number(target.unitPrice) || 0;
+    });
+    renderComponentList();
+    showGlobalNotification(`已將「${target.name}」預設價設為 $${Number(target.unitPrice || 0).toLocaleString()}`, 2200, 'success');
+    return true;
+}
+
+function applyUnitPriceToLineSources(item, price) {
+    const ids = item?.sourceIds?.length ? item.sourceIds : [];
+    const type = item?.sourceType;
+    if (!type || !ids.length) return false;
+    ids.forEach((id) => {
+        if (type === 'cabinet') {
+            const cab = placedCabinets.find((cabItem) => cabItem.id === id);
+            if (!cab) return;
+            if (!Number.isFinite(Number(cab.data.catalogUnitPrice))) cab.data.catalogUnitPrice = resolvedCabinetUnitPrice(cab);
+            if (!cab.data.pricingType) cab.data.pricingType = findCatalogItemByName(cab.data?.name)?.pricingType || 'fixed';
+            cab.data.unitPrice = price;
+        } else if (type === 'wall') {
+            const area = drawnAreas.find((areaItem) => areaItem.id === id);
+            if (!area) return;
+            if (!Number.isFinite(Number(area.catalogUnitPrice))) area.catalogUnitPrice = Number(area.unitPrice) || 0;
+            area.unitPrice = price;
+        } else if (type === 'area') {
+            const area = drawnAreas.find((areaItem) => areaItem.id === id);
+            if (!area) return;
+            if (!area.linkedComponent) area.linkedComponent = {};
+            if (!Number.isFinite(Number(area.linkedComponent.catalogUnitPrice))) {
+                area.linkedComponent.catalogUnitPrice = Number.isFinite(Number(area.linkedComponent.unitPrice))
+                    ? Number(area.linkedComponent.unitPrice)
+                    : (area.type === 'floor' ? 3950 : 3400);
+            }
+            area.linkedComponent.unitPrice = price;
+        } else if (type === 'annotation') {
+            const anno = placedAnnotations.find((annoItem) => annoItem.id === id);
+            if (anno?.data) anno.data.unitPrice = price;
+        } else if (type === 'quoteExtra') {
+            const extra = quoteExtras.find((extraItem) => extraItem.id === id);
+            if (extra) extra.unitPrice = price;
+        }
+    });
+    return true;
+}
+
+function setQuotationLineUnitPrice(lineKey, rawValue, options = {}) {
+    const price = clampUnitPrice(rawValue);
+    if (!lineKey || price == null) return false;
+    const quotation = calculateFullQuotation();
+    const item = quotation.lineItems.find((row) => row.lineKey === lineKey);
+    if (!item || item.isHeader) return false;
+    if (item.isAddon) {
+        if (!quotationManualOverrides[lineKey]) quotationManualOverrides[lineKey] = {};
+        quotationManualOverrides[lineKey].unitPrice = price;
+        delete quotationManualOverrides[lineKey].totalPrice;
+    } else if (!applyUnitPriceToLineSources(item, price)) {
+        if (!quotationManualOverrides[lineKey]) quotationManualOverrides[lineKey] = {};
+        quotationManualOverrides[lineKey].unitPrice = price;
+        delete quotationManualOverrides[lineKey].totalPrice;
+    } else if (quotationManualOverrides[lineKey]) {
+        delete quotationManualOverrides[lineKey].unitPrice;
+        delete quotationManualOverrides[lineKey].totalPrice;
+    }
+    const display = getQuotationForDisplay();
+    const row = document.querySelector(`#budget-table-body tr[data-line-key="${CSS.escape(lineKey)}"]`);
+    const shown = display.lineItems.find((entry) => entry.lineKey === lineKey);
+    const subtotalCell = row?.querySelector('[data-line-subtotal]');
+    const subtotalText = subtotalCell?.querySelector('.budget-display-value');
+    if (subtotalText && shown) subtotalText.textContent = shown.totalPrice > 0 ? `$${Number(shown.totalPrice).toLocaleString()}` : '';
+    const totalInput = subtotalCell?.querySelector('input[data-field="totalPrice"]');
+    if (totalInput && shown) totalInput.value = shown.totalPrice > 0 ? shown.totalPrice : '';
+    const totalEl = document.getElementById('modal-total-price');
+    if (totalEl) totalEl.innerText = `$${display.grandTotal.toLocaleString()} `;
+    const taxEl = document.getElementById('modal-tax-price');
+    const taxedEl = document.getElementById('modal-taxed-price');
+    if (taxEl) taxEl.textContent = `$${Number(display.tax?.tax || 0).toLocaleString()}`;
+    if (taxedEl) taxedEl.textContent = `$${Number(display.tax?.taxed || display.grandTotal).toLocaleString()}`;
+    updateQuotation();
+    notifyStudioUi();
+    if (options.commit !== false) saveState();
+    return true;
+}
+
 function updateQuotation() {
     const quotation = getQuotationForDisplay();
     const { grandTotal } = quotation;
@@ -6619,6 +6919,16 @@ function bindEventListeners() {
             const btn = e.target.closest('.budget-hide-row-btn');
             if (btn) hideQuotationRow(btn.dataset.lineKey);
         });
+        budgetTableBody.addEventListener('input', (e) => {
+            const el = e.target;
+            if (!el.classList.contains('budget-unit-price-input')) return;
+            setQuotationLineUnitPrice(el.dataset.lineKey, el.value, { commit: false });
+        });
+        budgetTableBody.addEventListener('change', (e) => {
+            const el = e.target;
+            if (!el.classList.contains('budget-unit-price-input')) return;
+            setQuotationLineUnitPrice(el.dataset.lineKey, el.value, { commit: true });
+        });
     }
     const printBtn = document.getElementById('print-budget-btn');
     if (printBtn) printBtn.addEventListener('click', () => window.print());
@@ -7056,28 +7366,29 @@ async function downloadDesignFilesAsZip() {
 
         // 3. 加入預算 CSV 檔案
         const quotation = getQuotationForDisplay();
-        const headers = ['項次', '項目', '單位', '數量', '總價', '備註'];
+        const headers = ['項次', '項目', '單位', '數量', '單價', '小計', '備註'];
         let csvContent = headers.join(',') + '\n';
         let itemIndex = 1;
 
         quotation.lineItems.forEach(item => {
             if (item.isHeader) {
-                csvContent += `,"${item.name}",,,,\n`;
+                csvContent += `,"${item.name}",,,,,\n`;
             } else {
                 const row = [
                     itemIndex++,
                     `"${item.name.replace(/"/g, '""')}"`,
                     item.unit,
                     item.quantity,
+                    Number.isFinite(Number(item.unitPrice)) ? Number(item.unitPrice) : '',
                     item.totalPrice,
                     `"${quotationDisplaySpecNote(item).replace(/"/g, '""')}"`
                 ];
                 csvContent += row.join(',') + '\n';
             }
         });
-        csvContent += `\n"","","","未稅工程合計","${quotation.grandTotal}",""\n`;
-        csvContent += `"","","","5%發票稅","${quotation.tax?.tax || 0}",""\n`;
-        csvContent += `"","","","含稅合計","${quotation.tax?.taxed || quotation.grandTotal}","${TANXIN_TAX_NOTE}"\n`;
+        csvContent += `\n"","","","","未稅工程合計","${quotation.grandTotal}",""\n`;
+        csvContent += `"","","","","5%發票稅","${quotation.tax?.tax || 0}",""\n`;
+        csvContent += `"","","","","含稅合計","${quotation.tax?.taxed || quotation.grandTotal}","${TANXIN_TAX_NOTE}"\n`;
 
         const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
         zip.file(`預算明細_${dateString}.csv`, new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' }));
@@ -8030,6 +8341,12 @@ window.onload = () => {
             }
         },
         getSelectedCabinet: () => placedCabinets.find((c) => c.id === selectedCabId) || null,
+        getSelectedPriceInfo,
+        setSelectedUnitPrice,
+        resetSelectedUnitPrice,
+        applySelectedPriceToCatalog,
+        setQuotationLineUnitPrice,
+        getQuotationForDisplay,
         getCabinetHeightCm,
         placeNamedItem: (name) => {
             const item = findCatalogItemByName(name) || fallbackOpeningItem(name);
