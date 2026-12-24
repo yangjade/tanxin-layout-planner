@@ -6,8 +6,8 @@ import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
     resolveFixtureMountBaseCm,
-} from './LP_3D_furniture.js?v=22';
-import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=22';
+} from './LP_3D_furniture.js?v=23';
+import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=23';
 
 export const LP_3D_DEFAULTS = {
     WALL_HEIGHT_CM: 280,
@@ -422,7 +422,7 @@ export function buildLayout3DDescriptor(layout, options = {}) {
         const outer = offsetPolygon(area.points, -dist);
         walls.push({
             id: area.id,
-            heightCm: wallHeight,
+            heightCm: Number(area.height) > 0 ? Math.round(Number(area.height)) : wallHeight,
             outer: mapRingToScene(outer, workspaceSize),
             inner: mapRingToScene(area.points, workspaceSize),
         });
@@ -499,6 +499,7 @@ export function buildLayout3DDescriptor(layout, options = {}) {
             bx: p1.x,
             bz: p1.z,
             thicknessCm: thickness,
+            heightCm: Number(area.height) > 0 ? Math.round(Number(area.height)) : wallHeight,
         });
     }
 

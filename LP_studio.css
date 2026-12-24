@@ -1065,6 +1065,50 @@ body.ux-wall-draw #canvas-wrapper {
     font-weight: 700;
 }
 
+.ux-wall-thick-readout {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+}
+
+#ux-wall-thickness-presets {
+    margin: 4px 0 10px;
+}
+
+#ux-wall-thickness-presets[hidden] { display: none !important; }
+
+.ux-wall-preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.ux-wall-preset-grid button {
+    border: 1px solid var(--ux-line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 6px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1f2937;
+    cursor: pointer;
+    line-height: 1.25;
+}
+
+.ux-wall-preset-grid button span {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    color: #6b7280;
+}
+
+.ux-wall-preset-grid button.ux-active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
 #ux-inspector-chip {
     position: fixed;
     right: 12px;

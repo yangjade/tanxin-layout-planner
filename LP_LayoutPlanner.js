@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=22';
+} from './LP_core.js?v=23';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=22';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=22';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=22';
+} from './LP_3D_furniture.js?v=23';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=23';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=23';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +48,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=22';
+} from './LP_room_layout.js?v=23';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=22';
+} from './LP_quotation_budgetweb_export.js?v=23';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=22';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=22';
+} from './LP_glbLoader.js?v=23';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=23';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=22';
+} from './LP_cabinet_style.js?v=23';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +81,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=22';
+} from './LP_designpro.js?v=23';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=22';
+} from './LP_tanxin_quote.js?v=23';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -149,8 +149,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=22&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=22';
+        ? `./LP_3DViewer.js?v=23&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=23';
 }
 
 async function ensureLp3dViewer() {
@@ -254,6 +254,7 @@ let pendingWallPress = null;
 let hoveredWallId = null;
 let vertexDragOrigin = null;
 let wallLengthEdit = null;
+let selectedWallEdgeIndex = 0;
 let structureTool = null;
 let structureDraft = null;
 let studioSnapEnabled = true;
@@ -1146,28 +1147,25 @@ function renderAllDrawnAreas() {
     const unselectedAreas = drawnAreas.filter(area => area.id !== selectedAreaId);
     const selectedArea = drawnAreas.find(area => area.id === selectedAreaId);
 
-    // [您的要求] 定義圖層順序：地板(底) -> 牆壁 -> 天花板(頂)
-    const typeOrder = { 'floor': 1, 'wall': 2, 'ceiling': 3 };
-    unselectedAreas.sort((a, b) => (typeOrder[a.type] || 0) - (typeOrder[b.type] || 0));
-
-    // 先渲染所有未選取的區域
-    unselectedAreas.forEach(area => {
+    // 地板在下、牆壁在上，選取地板時也不蓋住室內牆，方便點選與改牆厚。
+    const typeOrder = { floor: 1, wall: 2, ceiling: 3 };
+    const visibleAreas = drawnAreas.filter((area) => {
         const typeOk = (area.type === 'ceiling' && showCeilings) || (area.type === 'floor' && showFloors) || (area.type === 'wall' && showWalls);
         const groupOk = area.type === 'wall' || isLayerGroupVisible(getAreaLayerGroup(area));
-        if (typeOk && groupOk) {
-            renderSingleArea(layer, area, false);
-        }
+        return typeOk && groupOk;
     });
-
-    // 最後再渲染選取的區域，確保它在最上層
-    if (selectedArea) {
-        const typeOk = (selectedArea.type === 'ceiling' && showCeilings) || (selectedArea.type === 'floor' && showFloors) || (selectedArea.type === 'wall' && showWalls);
-        const groupOk = selectedArea.type === 'wall' || isLayerGroupVisible(getAreaLayerGroup(selectedArea));
-        if (typeOk && groupOk) {
-            renderSingleArea(layer, selectedArea, true);
-            // [您的要求] 為選取的區域產生可拖曳的頂點
-            renderVertexHandles(selectedArea);
-        }
+    visibleAreas.sort((a, b) => {
+        const typeDiff = (typeOrder[a.type] || 0) - (typeOrder[b.type] || 0);
+        if (typeDiff) return typeDiff;
+        const aSel = a.id === selectedAreaId ? 1 : 0;
+        const bSel = b.id === selectedAreaId ? 1 : 0;
+        return aSel - bSel;
+    });
+    visibleAreas.forEach((area) => {
+        renderSingleArea(layer, area, area.id === selectedAreaId);
+    });
+    if (selectedArea && visibleAreas.some((area) => area.id === selectedArea.id)) {
+        renderVertexHandles(selectedArea);
     }
     dbgLog(`已渲染 ${drawnAreas.length} 個區域`);
 }
@@ -1187,7 +1185,7 @@ function renderSingleArea(layer, area, isSelected) {
     group.dataset.id = area.id;
     if (area.type === 'wall' && hoveredWallId === area.id) group.classList.add('wall-hover');
 
-    if (area.type === 'wall' && area.points?.length >= 2 && !area.pathData) {
+    if (area.type === 'wall' && area.points?.length >= 2) {
         area.pathData = calculateWallPath(area.points, area.thickness || 15);
     }
 
@@ -1332,9 +1330,13 @@ function appendWallDimensionLabels(group, area) {
         text.style.fontSize = `${fontPx}px`;
         text.dataset.areaId = area.id;
         text.dataset.edgeIndex = String(segment.edgeIndex);
-        text.textContent = `${segment.lengthCm}`;
+        const thicknessCm = Math.round(area.thickness || 15);
+        text.textContent = area.id === selectedAreaId
+            ? `${segment.lengthCm} · 厚 ${thicknessCm}`
+            : `${segment.lengthCm}`;
         const openEditor = (e) => {
             e.stopPropagation();
+            selectedWallEdgeIndex = segment.edgeIndex;
             openWallLengthEditor(area.id, segment.edgeIndex, e.clientX, e.clientY, segment.lengthCm);
         };
         text.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -1349,9 +1351,12 @@ function openWallLengthEditor(areaId, edgeIndex, clientX, clientY, lengthCm) {
     if (!editor || !input) return;
     wallLengthEdit = { areaId, edgeIndex };
     editor.hidden = false;
-    editor.style.left = `${Math.min(window.innerWidth - 140, Math.max(12, clientX - 40))}px`;
+    editor.style.left = `${Math.min(window.innerWidth - 180, Math.max(12, clientX - 40))}px`;
     editor.style.top = `${Math.min(window.innerHeight - 48, Math.max(64, clientY - 18))}px`;
     input.value = String(lengthCm);
+    const area = drawnAreas.find((item) => item.id === areaId);
+    const readout = document.getElementById('ux-wall-thickness-readout');
+    if (readout) readout.textContent = `厚 ${Math.round(area?.thickness || 15)} cm`;
     input.focus();
     input.select();
 }
@@ -2117,9 +2122,11 @@ function handleGlobalClick(e) {
         // handleDrawingClick(e); // [修正] 避免與 canvas click 事件重複觸發導致產生雙重點
         return; // 阻止取消選取等其他點擊事件
     }
-    // [新增] 如果點擊的不是繪製區域，則取消選取
-    // [修正] 增加對 path 的檢查，避免點擊牆壁時被誤判為背景
-    if (!e.target.closest('polygon') && !e.target.closest('path')) {
+    // 點右側內容面板或牆長編輯器時保留選取，才能改牆厚與牆長。
+    const editingWallChrome = e.target.closest('#right-rail')
+        || e.target.closest('#ux-wall-length-editor')
+        || e.target.closest('.ux-wall-dim');
+    if (!editingWallChrome && !e.target.closest('polygon') && !e.target.closest('path')) {
         deselectAllAreas();
     }
 
@@ -3511,6 +3518,7 @@ function selectArea(id) {
 
     // [v4.0 核心改造] 選取區域時，顯示資訊面板並填入資料
     selectedAreaId = id;
+    selectedWallEdgeIndex = 0;
     const area = drawnAreas.find(a => a.id === id);
 
     if (area) {
@@ -4791,8 +4799,94 @@ function initDraggable(windowId) {
     });
 }
 
+function clampWallThicknessCm(value) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return null;
+    return Math.min(60, Math.max(5, n));
+}
+
 function wallThicknessCm() {
-    return parseInt(document.getElementById('wall-thickness-input')?.value, 10) || 15;
+    return clampWallThicknessCm(document.getElementById('wall-thickness-input')?.value) || 15;
+}
+
+function wallHeightForArea(area) {
+    const height = Math.round(Number(area?.height));
+    if (Number.isFinite(height) && height > 0) return height;
+    return roomHeightCm;
+}
+
+function selectedWallLengthCm(area) {
+    const segments = wallSegments(area);
+    if (!segments.length) return 0;
+    const edge = segments[selectedWallEdgeIndex] || segments[0];
+    return edge.lengthCm;
+}
+
+function getSelectedWallMetrics() {
+    const area = drawnAreas.find((item) => item.id === selectedAreaId);
+    if (!area || area.type !== 'wall') return null;
+    return {
+        id: area.id,
+        lengthCm: selectedWallLengthCm(area),
+        thicknessCm: Math.round(area.thickness || 15),
+        heightCm: wallHeightForArea(area),
+        edgeIndex: selectedWallEdgeIndex,
+        interior: (area.points || []).length === 2,
+    };
+}
+
+function updateSelectedWall(patch = {}) {
+    const area = drawnAreas.find((item) => item.id === selectedAreaId);
+    if (!area || area.type !== 'wall') return false;
+    let changed = false;
+
+    if (patch.thickness != null && patch.thickness !== '') {
+        const thickness = clampWallThicknessCm(patch.thickness);
+        if (thickness != null && thickness !== Math.round(area.thickness || 15)) {
+            area.thickness = thickness;
+            area.pathData = calculateWallPath(area.points, thickness);
+            changed = true;
+        }
+    }
+
+    if (patch.height != null && patch.height !== '') {
+        const height = Math.round(Number(patch.height));
+        if (Number.isFinite(height) && height >= 40 && height <= 600 && height !== wallHeightForArea(area)) {
+            area.height = height;
+            changed = true;
+        }
+    }
+
+    if (patch.length != null && patch.length !== '') {
+        const nextLength = Math.round(Number(patch.length));
+        const currentLength = selectedWallLengthCm(area);
+        if (Number.isFinite(nextLength) && nextLength >= 40 && nextLength !== currentLength) {
+            const edgeIndex = wallSegments(area)[selectedWallEdgeIndex] ? selectedWallEdgeIndex : 0;
+            const previous = area.points.map((p) => ({ x: p.x, y: p.y }));
+            const nextPoints = setWallEdgeLength(area.points, edgeIndex, nextLength);
+            drawnAreas = syncMatchingAreaPoints(drawnAreas, nextPoints, previous).map((item) => {
+                if (item.id !== area.id) return item;
+                const updated = { ...item, points: nextPoints };
+                if (updated.type === 'wall') updated.pathData = calculateWallPath(nextPoints, updated.thickness || 15);
+                return updated;
+            });
+            const edited = drawnAreas.find((item) => item.id === area.id);
+            if (edited?.type === 'wall') edited.pathData = calculateWallPath(edited.points, edited.thickness || 15);
+            changed = true;
+        }
+    }
+
+    if (!changed) return false;
+    const readout = document.getElementById('ux-wall-thickness-readout');
+    const live = drawnAreas.find((item) => item.id === selectedAreaId);
+    if (readout && live) readout.textContent = `厚 ${Math.round(live.thickness || 15)} cm`;
+    renderAllDrawnAreas();
+    if (selectedAreaId) renderVertexHandles(drawnAreas.find((item) => item.id === selectedAreaId));
+    updateQuotation();
+    saveState();
+    scheduleLp3dRebuild();
+    notifyStudioUi();
+    return true;
 }
 
 function wallSegmentCorners(a, b, thickness) {
@@ -6832,6 +6926,7 @@ function loadLayoutFromData(layoutData, options = {}) {
         return cab;
     });
     drawnAreas = (layoutData.drawnAreas || []).map(normalizeDrawnAreaForImport);
+    refreshWallPaths();
     placedAnnotations = layoutData.placedAnnotations || []; // [新增]
     quotationManualOverrides = layoutData.quotationManualOverrides || {};
     quoteExtras = Array.isArray(layoutData.quoteExtras)
@@ -7862,6 +7957,7 @@ window.onload = () => {
                 type: area.type,
                 points: (area.points || []).map((p) => ({ x: p.x, y: p.y })),
                 thickness: area.thickness,
+                height: area.height,
             })),
         }),
         getUiState: () => ({
@@ -7886,6 +7982,8 @@ window.onload = () => {
         getRoomSize: () => measureRoomSize(drawnAreas, roomHeightCm),
         applyRoomDimensions,
         getSelectedArea: () => drawnAreas.find((area) => area.id === selectedAreaId) || null,
+        getSelectedWallMetrics,
+        updateSelectedWall,
         beginOpeningPlacement: (kind) => {
             pendingOpeningKind = kind === 'window' ? 'window' : 'door';
             if (isDrawing) cancelDrawing(true);

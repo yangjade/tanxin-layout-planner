@@ -3,8 +3,8 @@
  */
 
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import { sanitizeFixtureDisplayName } from './LP_designpro.js?v=22';
-import { makeFabricMaterial, makeWoodMaterial, makeMetalMaterial } from './LP_3D_materials.js?v=22';
+import { sanitizeFixtureDisplayName } from './LP_designpro.js?v=23';
+import { makeFabricMaterial, makeWoodMaterial, makeMetalMaterial } from './LP_3D_materials.js?v=23';
 
 export const HERO_GLB_DIR = './modules/InteriorDesigned/models';
 

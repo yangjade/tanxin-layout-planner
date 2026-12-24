@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=22';
-import { openPhotorealStudio } from './LP_photoreal.js?v=22';
+} from './LP_studio_ui.js?v=23';
+import { openPhotorealStudio } from './LP_photoreal.js?v=23';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=22';
-import { isCurvedWallName } from './LP_curved_walls.js?v=22';
+} from './LP_designpro.js?v=23';
+import { isCurvedWallName } from './LP_curved_walls.js?v=23';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -455,6 +455,8 @@ function syncInspectorFromSelection() {
     const furnitureOnly = document.querySelectorAll('#ux-selected-extra .ux-slider-row, #ux-mat-swatches, #ux-act-rot-ccw, #ux-act-rot, #ux-act-dup, #ux-act-snap');
     if (!cab && !area) {
         if (extra) extra.style.display = 'none';
+        const wallPresetsEmpty = document.getElementById('ux-wall-thickness-presets');
+        if (wallPresetsEmpty) wallPresetsEmpty.hidden = true;
         const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
         if (curvedFinishes) curvedFinishes.hidden = true;
         const beamOptsEmpty = document.getElementById('ux-beam-options');
@@ -470,6 +472,11 @@ function syncInspectorFromSelection() {
     if (extra) extra.style.display = 'block';
     if (cab) {
         furnitureOnly.forEach((el) => { el.hidden = false; el.style.display = ''; });
+        const wallPresetsCab = document.getElementById('ux-wall-thickness-presets');
+        if (wallPresetsCab) wallPresetsCab.hidden = true;
+        if (w) { w.min = '1'; w.removeAttribute('max'); }
+        if (d) { d.min = '1'; d.removeAttribute('max'); }
+        if (h) { h.min = '1'; h.removeAttribute('max'); }
         if (nameEl) nameEl.textContent = sanitizeFixtureDisplayName(cab.data?.name) || '已選物件';
         const beam = /天花板大樑|天花板樑/.test(String(cab.data?.name || ''));
         const wLabel = document.getElementById('ux-dim-w-label');
@@ -534,14 +541,49 @@ function syncInspectorFromSelection() {
         const wLabelArea = document.getElementById('ux-dim-w-label');
         const dLabelArea = document.getElementById('ux-dim-d-label');
         const hLabelArea = document.getElementById('ux-dim-h-label');
-        if (wLabelArea) wLabelArea.textContent = '寬 W';
-        if (dLabelArea) dLabelArea.textContent = '深 D';
-        if (hLabelArea) hLabelArea.textContent = '高 H';
-        const size = api.getRoomSize?.() || {};
-        if (nameEl) nameEl.textContent = area.note || (area.type === 'wall' ? '牆壁' : '空間');
-        if (w) w.value = size.width || '';
-        if (d) d.value = size.depth || '';
-        if (h) h.value = size.height || '';
+        const wallPresets = document.getElementById('ux-wall-thickness-presets');
+        const wallMetrics = area.type === 'wall' ? api.getSelectedWallMetrics?.() : null;
+        if (wallMetrics) {
+            if (wLabelArea) wLabelArea.textContent = '牆長（cm）';
+            if (dLabelArea) dLabelArea.textContent = '牆厚（cm）';
+            if (hLabelArea) hLabelArea.textContent = '牆高（cm）';
+            if (w && document.activeElement !== w) {
+                w.min = '40';
+                w.removeAttribute('max');
+                w.value = wallMetrics.lengthCm || '';
+            }
+            if (d && document.activeElement !== d) {
+                d.min = '5';
+                d.max = '60';
+                d.step = '1';
+                d.value = wallMetrics.thicknessCm || '';
+            }
+            if (h && document.activeElement !== h) {
+                h.min = '40';
+                h.removeAttribute('max');
+                h.value = wallMetrics.heightCm || '';
+            }
+            if (nameEl) nameEl.textContent = area.note || (wallMetrics.interior ? '室內隔間牆' : '牆壁');
+            if (wallPresets) {
+                wallPresets.hidden = false;
+                wallPresets.querySelectorAll('[data-wall-thickness]').forEach((btn) => {
+                    btn.classList.toggle('ux-active', Number(btn.dataset.wallThickness) === wallMetrics.thicknessCm);
+                });
+            }
+        } else {
+            if (wLabelArea) wLabelArea.textContent = '寬 W';
+            if (dLabelArea) dLabelArea.textContent = '深 D';
+            if (hLabelArea) hLabelArea.textContent = '高 H';
+            if (w) { w.min = '1'; w.removeAttribute('max'); }
+            if (d) { d.min = '1'; d.removeAttribute('max'); }
+            if (h) { h.min = '1'; h.removeAttribute('max'); }
+            const size = api.getRoomSize?.() || {};
+            if (nameEl) nameEl.textContent = area.note || '空間';
+            if (w) w.value = size.width || '';
+            if (d) d.value = size.depth || '';
+            if (h) h.value = size.height || '';
+            if (wallPresets) wallPresets.hidden = true;
+        }
     }
     syncInspectorChrome();
     refreshRoomSummary();
@@ -958,7 +1000,19 @@ function bindUi() {
     };
     const applyDim = () => {
         const api = studio();
-        if (!api?.getSelectedCabinet?.() && api?.getSelectedArea?.()) {
+        const selectedArea = api?.getSelectedArea?.();
+        if (!api?.getSelectedCabinet?.() && selectedArea?.type === 'wall') {
+            const thickness = Number(document.getElementById('ux-dim-d')?.value);
+            const patch = {};
+            const length = readPositive('ux-dim-w');
+            const height = readPositive('ux-dim-h');
+            if (length != null && length >= 40) patch.length = length;
+            if (Number.isFinite(thickness) && thickness >= 5 && thickness <= 60) patch.thickness = thickness;
+            if (height != null && height >= 40) patch.height = height;
+            if (Object.keys(patch).length) api.updateSelectedWall?.(patch);
+            return;
+        }
+        if (!api?.getSelectedCabinet?.() && selectedArea) {
             applyRoomSizeFromInspector();
             return;
         }
@@ -997,6 +1051,13 @@ function bindUi() {
                 applyDim();
             }
         });
+    });
+    document.getElementById('ux-wall-thickness-presets')?.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-wall-thickness]');
+        if (!btn) return;
+        const thickness = Number(btn.dataset.wallThickness);
+        if (!Number.isFinite(thickness)) return;
+        studio()?.updateSelectedWall?.({ thickness });
     });
     document.getElementById('ux-beam-flush')?.addEventListener('change', (e) => {
         studio()?.setSelectedBeamOptions?.({ flush: e.target.checked });

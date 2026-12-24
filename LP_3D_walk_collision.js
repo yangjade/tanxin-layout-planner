@@ -2,7 +2,7 @@
  * 室內漫遊 XZ 碰撞（無 Three.js，可單元測試）
  */
 
-import { openingAssociatesWithWall } from './LP_3D_scene.js?v=22';
+import { openingAssociatesWithWall } from './LP_3D_scene.js?v=23';
 
 export const WALK_BODY_RADIUS_CM = 20;
 /** 標準門寬（≥60cm）時使用的身體半徑；更窄的門會縮小（見 resolveWalkBodyRadiusCm） */
@@ -232,16 +232,17 @@ export function fixtureToObb(f) {
  * @param {number} bz
  * @param {number} thicknessCm
  */
-export function partitionSegmentToObb(ax, az, bx, bz, thicknessCm) {
+export function partitionSegmentToObb(ax, az, bx, bz, thicknessCm, minThicknessCm = 8) {
     const mx = (ax + bx) / 2;
     const mz = (az + bz) / 2;
     const len = Math.hypot(bx - ax, bz - az);
     const ang = Math.atan2(bz - az, bx - ax);
+    const floor = Number.isFinite(minThicknessCm) ? minThicknessCm : 8;
     return {
         cx: mx,
         cz: mz,
         halfW: len / 2,
-        halfD: Math.max(thicknessCm, 8) / 2,
+        halfD: Math.max(Number(thicknessCm) || 15, floor) / 2,
         cos: Math.cos(ang),
         sin: Math.sin(ang),
     };

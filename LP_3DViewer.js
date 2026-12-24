@@ -5,8 +5,8 @@ import { EffectComposer } from './vendor/three/examples/jsm/postprocessing/Effec
 import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from './vendor/three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
-import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=22';
-import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=22';
+import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=23';
+import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=23';
 import { Brush, Evaluator, SUBTRACTION } from './vendor/three-bvh-csg/index.module.js';
 import {
     buildLayout3DDescriptor,
@@ -22,7 +22,7 @@ import {
     boundsXZDelta,
     computeWalkRoomPreviewPose,
     expandFloorRingToInnerFace,
-} from './LP_3D_scene.js?v=22';
+} from './LP_3D_scene.js?v=23';
 import {
     buildFixtureMeshGroup,
     attachDoorWindowPlanMarker,
@@ -30,7 +30,7 @@ import {
     LP_3D_CATEGORY_COLORS,
     applyFinishToObject3D,
     fixtureFinishTintAllowed,
-} from './LP_3D_furniture.js?v=22';
+} from './LP_3D_furniture.js?v=23';
 import {
     makePlasterMaterial,
     makeFloorMaterial,
@@ -39,22 +39,22 @@ import {
     applyFloorTextureAnisotropy,
     preloadFloorPhotoMaps,
     waitForFloorPhotoMaps,
-} from './LP_3D_materials.js?v=22';
+} from './LP_3D_materials.js?v=23';
 import {
     LP_3D_PIXEL_SAMPLE_RGB,
     colorDistanceRgb,
     isBgLikeRgb,
     isWallLikeRgb,
-} from './LP_3D_pixel_rgb.js?v=22';
-import { createWalkController } from './LP_3D_walk.js?v=22';
-import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=22';
+} from './LP_3D_pixel_rgb.js?v=23';
+import { createWalkController } from './LP_3D_walk.js?v=23';
+import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=23';
 import {
     ORBIT_CAMERA_PRESETS,
     computeOrbitPresetCamera,
     renderSceneToPngBlob,
     downloadBlobAsFile,
     formatLayout3DPngFilename,
-} from './LP_3D_snapshot.js?v=22';
+} from './LP_3D_snapshot.js?v=23';
 import {
     createWalkCollisionCache,
     resolveWalkBodyRadiusCm,
@@ -62,7 +62,7 @@ import {
     resolveOpeningCutterCenterOnWall,
     partitionSegmentToObb,
     partitionRotationY,
-} from './LP_3D_walk_collision.js?v=22';
+} from './LP_3D_walk_collision.js?v=23';
 import {
     lightingPresetById,
     sanitizeFixtureDisplayName,
@@ -72,7 +72,7 @@ import {
     cutawaySignature,
     shouldRefreshCutawayMaterials,
     shouldRecompileCutawayMaterials,
-} from './LP_designpro.js?v=22';
+} from './LP_designpro.js?v=23';
 
 /** ExtrudeGeometry 旋轉後 shape.y 對應 world -Z，與 fixture 的 centerZ 一致 */
 function shapePointXZ(p) {
@@ -1275,9 +1275,10 @@ export function createLayoutPlanner3DViewer(options) {
             root.add(planRing);
         }
 
-        const partitionHeight = desc.walls?.[0]?.heightCm || defaults.WALL_HEIGHT_CM;
+        const partitionHeightFallback = desc.walls?.[0]?.heightCm || defaults.WALL_HEIGHT_CM;
         for (const pw of desc.partitionWalls || []) {
-            const obb = partitionSegmentToObb(pw.ax, pw.az, pw.bx, pw.bz, pw.thicknessCm);
+            const partitionHeight = Number(pw.heightCm) > 0 ? Number(pw.heightCm) : partitionHeightFallback;
+            const obb = partitionSegmentToObb(pw.ax, pw.az, pw.bx, pw.bz, pw.thicknessCm, 1);
             const segLen = obb.halfW * 2;
             const thick = obb.halfD * 2;
             const geo = new THREE.BoxGeometry(segLen, partitionHeight, thick);
