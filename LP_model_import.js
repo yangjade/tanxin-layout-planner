@@ -1,11 +1,11 @@
 /**
- * 3D Warehouse / 本機模型匯入：GLB、glTF、COLLADA .dae、含貼圖的 .zip。
+ * 本機模型匯入：GLB、glTF、COLLADA .dae、含貼圖的 .zip。
  */
 
 import * as THREE from 'three';
 import { ColladaLoader } from './vendor/three/examples/jsm/loaders/ColladaLoader.js';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import { normalizeLoadedRoot } from './LP_glbLoader.js?v=21';
+import { normalizeLoadedRoot } from './LP_glbLoader.js?v=22';
 
 const colladaCache = new Map();
 
@@ -32,7 +32,7 @@ function arrayBufferToDataUrl(buffer, mime) {
     return `data:${mime};base64,${btoa(binary)}`;
 }
 
-export const SKP_IMPORT_HINT = '.skp 為 SketchUp 專屬格式，瀏覽器無法直接讀取。請在 3D Warehouse 下載選單改選 <strong>Collada File（.zip / .dae）</strong> 或 <strong>GLB</strong> 後即可直接拖入！';
+export const SKP_IMPORT_HINT = '.skp 為 SketchUp 專屬格式，瀏覽器無法直接讀取。請改下載 <strong>Collada File（.zip / .dae）</strong> 或 <strong>GLB</strong> 後即可直接拖入！';
 
 export function detectModelKind(fileName, mime = '') {
     const name = String(fileName || '').toLowerCase();

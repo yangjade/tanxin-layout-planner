@@ -6,8 +6,8 @@ import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
     resolveFixtureMountBaseCm,
-} from './LP_3D_furniture.js?v=21';
-import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=21';
+} from './LP_3D_furniture.js?v=22';
+import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=22';
 
 export const LP_3D_DEFAULTS = {
     WALL_HEIGHT_CM: 280,

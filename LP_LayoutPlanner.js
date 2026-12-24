@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=21';
+} from './LP_core.js?v=22';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=21';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=21';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=21';
+} from './LP_3D_furniture.js?v=22';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=22';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=22';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +48,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=21';
+} from './LP_room_layout.js?v=22';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=21';
+} from './LP_quotation_budgetweb_export.js?v=22';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=21';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=21';
+} from './LP_glbLoader.js?v=22';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=22';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=21';
+} from './LP_cabinet_style.js?v=22';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +81,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=21';
+} from './LP_designpro.js?v=22';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=21';
+} from './LP_tanxin_quote.js?v=22';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -149,8 +149,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=21&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=21';
+        ? `./LP_3DViewer.js?v=22&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=22';
 }
 
 async function ensureLp3dViewer() {

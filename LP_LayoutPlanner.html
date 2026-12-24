@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>添心設計 · 佈局規劃工作室</title>
-    <link rel="stylesheet" href="./LP_studio.css?v=21">
+    <link rel="stylesheet" href="./LP_studio.css?v=22">
     <script src="./vendor/cdn/tailwindcss.js"></script>
     <!-- [新增] 引入 html2canvas 函式庫，用於將 DOM 轉為圖片 -->
     <!-- [錯誤修正] 增加此行可避免瀏覽器嘗試載入 favicon.ico 而產生 404 錯誤 -->
@@ -20,7 +20,7 @@
     }
     </script>
     <!-- [核心修正] 重新引入已分離的 JavaScript 主檔案，並設定為 module -->
-    <script type="module" src="./LP_LayoutPlanner.js?v=21"></script>
+    <script type="module" src="./LP_LayoutPlanner.js?v=22"></script>
     <!-- [新增] JSZip 函式庫，用於打包多個檔案成 ZIP -->
     <script src="./vendor/cdn/jszip.min.js"></script>
     <style>
@@ -1109,11 +1109,8 @@
                     <button type="button" id="ux-add-column">結構柱</button>
                     <button type="button" id="ux-add-beam">加天花板樑</button>
                 </div>
-                <div class="ux-section-title">3D Warehouse</div>
-                <div class="ux-glb-import-row ux-warehouse-row">
-                    <a id="ux-warehouse-link" class="ux-warehouse-link" href="https://3dwarehouse.sketchup.com/" target="_blank" rel="noopener noreferrer">從 3D Warehouse 找模型</a>
-                    <button type="button" id="ux-import-model-plan">匯入 .GLB / .DAE / .ZIP</button>
-                    <p class="ux-import-hint">在 3D Warehouse 下載 COLLADA (.dae/.zip) 即可直接匯入</p>
+                <div class="ux-glb-import-row">
+                    <button type="button" id="ux-import-model-plan">匯入自訂模型 (.GLB)</button>
                 </div>
                 <div class="ux-section-title">門窗隔間</div>
                 <div id="ux-plan-openings" class="ux-library-grid ux-opening-grid"></div>
@@ -1146,11 +1143,9 @@
                     <button type="button" data-cab-cat="廚房收納">廚房收納</button>
                     <button type="button" data-cab-cat="門窗隔間">門窗隔間</button>
                 </div>
-                <div class="ux-glb-import-row ux-warehouse-row">
-                    <a class="ux-warehouse-link" href="https://3dwarehouse.sketchup.com/" target="_blank" rel="noopener noreferrer">從 3D Warehouse 找模型</a>
-                    <button type="button" id="ux-import-glb">匯入 .GLB / .DAE / .ZIP</button>
+                <div class="ux-glb-import-row">
+                    <button type="button" id="ux-import-glb">匯入自訂模型 (.GLB)</button>
                     <input type="file" id="ux-import-glb-file" accept=".glb,.gltf,.dae,.zip,.skp,model/gltf-binary,model/gltf+json,model/vnd.collada+xml,application/zip" hidden>
-                    <p class="ux-import-hint">在 3D Warehouse 下載 COLLADA (.dae/.zip) 即可直接匯入</p>
                 </div>
                 <details id="ux-combo-block" open>
                     <summary class="ux-section-title">一鍵組合套餐</summary>
@@ -1917,7 +1912,7 @@
             }
         });
     </script>
-    <script type="module" src="./LP_studio_shell.js?v=21"></script>
+    <script type="module" src="./LP_studio_shell.js?v=22"></script>
 </body>
 
 </html>
