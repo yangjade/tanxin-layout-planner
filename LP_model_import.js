@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { ColladaLoader } from './vendor/three/examples/jsm/loaders/ColladaLoader.js';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import { normalizeLoadedRoot } from './LP_glbLoader.js?v=22';
+import { normalizeLoadedRoot } from './LP_glbLoader.js?v=23';
 
 const colladaCache = new Map();
 
