@@ -885,6 +885,53 @@ body.lp-studio #selected-info {
     font-size: 13px;
 }
 
+.ux-price-block {
+    margin: 8px 0 10px;
+}
+
+.ux-price-block label {
+    display: block;
+    font-size: 11px;
+    color: #6b7280;
+    margin-bottom: 4px;
+}
+
+.ux-price-block input {
+    width: 100%;
+    border: 1px solid var(--ux-line);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.ux-price-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ux-price-actions button {
+    border: 1px solid var(--ux-line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.ux-price-actions button[hidden] { display: none !important; }
+
+.budget-unit-price-input {
+    width: 88px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 2px 4px;
+    text-align: right;
+    font-size: 13px;
+}
+
 .ux-action-row {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
