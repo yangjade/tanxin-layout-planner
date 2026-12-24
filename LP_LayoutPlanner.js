@@ -24,13 +24,14 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=26';
+} from './LP_core.js?v=28';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=26';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=26';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=26';
+    resolveFixtureMountBaseCm,
+} from './LP_3D_furniture.js?v=28';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=28';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=28';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +49,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=26';
+} from './LP_room_layout.js?v=28';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=26';
+} from './LP_quotation_budgetweb_export.js?v=28';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=26';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=26';
+} from './LP_glbLoader.js?v=28';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=28';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=26';
+} from './LP_cabinet_style.js?v=28';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +82,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=26';
+} from './LP_designpro.js?v=28';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=26';
+} from './LP_tanxin_quote.js?v=28';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -150,8 +151,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=26&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=26';
+        ? `./LP_3DViewer.js?v=28&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=28';
 }
 
 async function ensureLp3dViewer() {
@@ -584,6 +585,9 @@ async function loadLocalCatalog() {
                 width: parseFloat(item.width) || 0,
                 depth: parseFloat(item.depth) || 0,
                 height: parseFloat(item.height) || 0,
+                elevationCm: Number.isFinite(Number(item.elevationCm)) ? Number(item.elevationCm) : undefined,
+                sku: item.sku || '',
+                keywords: item.keywords || '',
                 unitPrice: parseFloat(item.unitPrice) || 0,
                 pricingType: item.pricingType || 'fixed',
                 adjustable: item.adjustable || 'both',
@@ -844,6 +848,8 @@ function planGlyphSvg(item) {
     }
     else if (/格柵|屏風/.test(hay)) body = `<rect x="1" y="1" width="${w - 2}" height="${d - 2}" fill="#efe6d6" stroke="#8a5a32"/>${Array.from({ length: Math.max(3, Math.floor(w / 10)) }, (_, i) => `<rect x="${4 + i * 8}" y="2" width="3" height="${d - 4}" fill="#c4a574"/>`).join('')}`;
     else if (/床/.test(hay) && !/床頭|床尾/.test(hay)) body = `<rect x="2" y="2" width="${w - 4}" height="${d - 4}" rx="4" fill="#f4efe6" stroke="#b08968" stroke-width="2"/><rect x="8" y="8" width="${Math.round(w * 0.28)}" height="${Math.round(d * 0.16)}" rx="2" fill="#fff"/>`;
+    else if (/E8891/.test(hay)) body = `<rect x="1.5" y="1.5" width="${w - 3}" height="${d - 3}" rx="2" fill="#1f2933" stroke="#111827" stroke-width="1.6"/><rect x="4" y="${d - 11}" width="${w - 8}" height="6" rx="1" fill="#0b1220"/><rect x="8" y="${d - 9}" width="16" height="2" rx="1" fill="#f59e0b"/><text x="${w / 2}" y="${d / 2}" text-anchor="middle" font-size="9" font-weight="700" fill="#f8fafc">E8891</text>`;
+    else if (/E3625A/.test(hay)) body = `<rect x="1.5" y="1.5" width="${w - 3}" height="${d - 3}" rx="2" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.6"/><rect x="4" y="${d - 11}" width="${w - 8}" height="6" rx="1" fill="#111827"/><rect x="${w / 2 - 8}" y="${d - 9}" width="16" height="2" rx="1" fill="#d1d5db"/><circle cx="${w - 8}" cy="8" r="1.6" fill="#22c55e"/><text x="${w / 2}" y="${d / 2}" text-anchor="middle" font-size="8" font-weight="700" fill="#111827">E3625A</text>`;
     else if (/冰箱|洗衣|烘衣|烤箱|微波|洗碗|除濕|掃地|冷氣|油煙/.test(hay)) body = `<rect x="2" y="2" width="${w - 4}" height="${d - 4}" rx="3" fill="#e5e7eb" stroke="#64748b" stroke-width="2"/><circle cx="${w / 2}" cy="${d / 2}" r="${Math.min(w, d) * 0.18}" fill="#94a3b8"/>`;
     else if (/馬桶|洗手|浴缸|淋浴/.test(hay)) body = `<rect x="2" y="2" width="${w - 4}" height="${d - 4}" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>`;
     return `<svg ${svgStyle} viewBox="0 0 ${w} ${d}">${body}</svg>`;
@@ -912,6 +918,7 @@ function renderComponentList() {
             el.draggable = true;
             el.dataset.json = JSON.stringify(item);
             el.dataset.name = item.name;
+            el.dataset.search = `${item.name} ${item.sku || ''} ${item.keywords || ''}`;
             el.dataset.drawer = catalogDrawerForItem(item);
             el.dataset.furnCat = furnitureCategoryForItem(item);
             el.dataset.cabCat = cabinetCategoryForItem(item);
@@ -2080,7 +2087,7 @@ function cabPlanImage(cab) {
     const img = String(cab?.data?.img || '').trim();
     const name = String(cab?.data?.name || '');
     const finish = cab?.finish || cab?.data?.finish || '';
-    const preferGlyph = (/L型沙發|圓|盆栽|地毯|格柵|屏風|床|燈|鏡|掛畫|冷氣|油煙/.test(name) && !/床頭|床尾/.test(name))
+    const preferGlyph = (/L型沙發|圓|盆栽|地毯|格柵|屏風|床|燈|鏡|掛畫|冷氣|油煙|E8891|E3625A/.test(name) && !/床頭|床尾/.test(name))
         || isTanxinOpeningCatalogItem(cab?.data || { name });
     const tint = (svg) => (finish && String(svg || '').trim().startsWith('<svg') ? recolorPlanSvg(svg, finish) : svg);
     if (img && !preferGlyph) return tint(img);
@@ -2546,6 +2553,51 @@ function updateSelectedGroup() {
     applyLayerVisibilityRefresh();
 }
 
+function isEditableTextTarget(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA') return true;
+    if (tag !== 'INPUT') return false;
+    const type = String(el.getAttribute('type') || 'text').toLowerCase();
+    return ['text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type);
+}
+
+function shortcutMatches(e, code, letter) {
+    return e.code === code || String(e.key || '').toLowerCase() === letter;
+}
+
+function isUndoShortcut(e) {
+    return !!(e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcutMatches(e, 'KeyZ', 'z');
+}
+
+function isRedoShortcut(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
+    if (!e.shiftKey && shortcutMatches(e, 'KeyY', 'y')) return true;
+    return !!e.shiftKey && shortcutMatches(e, 'KeyZ', 'z');
+}
+
+function releaseTransientFocus() {
+    const el = document.activeElement;
+    if (!el || el === document.body) return;
+    if (el.tagName === 'BUTTON' || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.isContentEditable) {
+        el.blur();
+    }
+}
+
+function handleUndoRedoKeydown(e) {
+    if (!isUndoShortcut(e) && !isRedoShortcut(e)) return;
+    if (isEditableTextTarget(e.target) || isEditableTextTarget(document.activeElement)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (isUndoShortcut(e) && isDrawing && currentDrawingType === 'wall') {
+        undoLastWallSegment();
+        return;
+    }
+    if (isUndoShortcut(e)) undo();
+    else redo();
+}
+
 function handleKeyDown(e) {
     // [安全修正] 確保 e.key 存在，避免在某些特殊輸入狀態下 (如 IME) 導致 undefined 錯誤
     if (!e.key) return;
@@ -2568,8 +2620,9 @@ function handleKeyDown(e) {
         notifyStudioUi();
         return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && isDrawing && currentDrawingType === 'wall') {
+    if (isUndoShortcut(e) && isDrawing && currentDrawingType === 'wall') {
         e.preventDefault();
+        e.stopPropagation();
         undoLastWallSegment();
         return;
     }
@@ -2640,15 +2693,9 @@ function handleKeyDown(e) {
         return;
     }
 
-    // 復原／重做（與底部按鈕一致；表單欄位內不觸發，交給瀏覽器預設行為）
-    if (e.ctrlKey && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    // 復原／重做由 capture 監聽處理，這裡只擋住後續快捷鍵誤觸。
+    if (isUndoShortcut(e) || isRedoShortcut(e)) {
         e.preventDefault();
-        undo();
-        return;
-    }
-    if (e.ctrlKey && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-        e.preventDefault();
-        redo();
         return;
     }
 
@@ -3465,6 +3512,7 @@ function endDrag() {
     currentDragAnnotationId = null;
 
     historyGesture.end();
+    releaseTransientFocus();
 
     const bgLayer = document.getElementById('bg-layer');
     if (bgLayer) bgLayer.style.cursor = isBgEditMode ? 'grab' : 'default';
@@ -6092,27 +6140,52 @@ function loadState(state) {
     deselectAll();
     deselectAllAreas();
     scheduleLp3dRebuild();
+    notifyStudioUi();
+}
+
+function flushHistoryGesture() {
+    if (!historyGesture.isActive()) return;
+    while (historyGesture.isActive()) historyGesture.end();
 }
 
 function undo() {
+    flushHistoryGesture();
     if (historyIndex > 0) {
         historyIndex--;
         loadState(history[historyIndex]);
         updateUndoRedoButtons();
+        showGlobalNotification('已復原上一步', 1200, 'info');
     }
 }
 
 function redo() {
+    flushHistoryGesture();
     if (historyIndex < history.length - 1) {
         historyIndex++;
         loadState(history[historyIndex]);
         updateUndoRedoButtons();
+        showGlobalNotification('已重做', 1200, 'info');
     }
 }
 
 function updateUndoRedoButtons() {
-    document.getElementById('undo-btn').disabled = historyIndex <= 0;
-    document.getElementById('redo-btn').disabled = historyIndex >= history.length - 1;
+    const canUndo = historyIndex > 0;
+    const canRedo = historyIndex < history.length - 1;
+    for (const id of ['undo-btn', 'ux-undo-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !canUndo;
+    }
+    for (const id of ['redo-btn', 'ux-redo-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !canRedo;
+    }
+}
+
+function rebaseHistory() {
+    historyGesture.reset();
+    history = [];
+    historyIndex = -1;
+    commitSaveState();
 }
 
 // [新增] 說明 Modal 控制
@@ -6750,6 +6823,7 @@ function bindEventListeners() {
     // 全域事件（含視窗外放開，避免 undo 手勢卡住）
     bindGlobalPointerEndForDrag();
     document.addEventListener('mousemove', handleGlobalMove);
+    window.addEventListener('keydown', handleUndoRedoKeydown, true);
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('keyup', (e) => {
         if (e.code === 'Space') {
@@ -7328,7 +7402,7 @@ function loadLayoutFromData(layoutData, options = {}) {
     renderAllAnnotations(); // [新增]
     renderLayerVisibilityPanel();
     updateBgTransform();
-    saveState();
+    rebaseHistory();
     updateQuotation();
     deselectAll();
     deselectAllAreas();
@@ -8495,6 +8569,24 @@ window.onload = () => {
             h: getCabinetHeightCm(cab),
             curvedSoffit: !!(cab.curvedSoffit || cab.data?.curvedSoffit),
         })),
+        getSelectedElevationCm: () => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            if (!cab) return 0;
+            if (Number.isFinite(Number(cab.data?.elevationCm))) return Math.max(0, Number(cab.data.elevationCm));
+            const height = getCabinetHeightCm(cab);
+            const category = resolveFixtureDisplayCategory(cab, 'cabinet');
+            return resolveFixtureMountBaseCm(category, cab, height, roomHeightCm);
+        },
+        setSelectedElevationCm: (value, options = {}) => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            if (!cab) return false;
+            const next = Math.max(0, Math.round(Number(value) || 0));
+            cab.data = { ...cab.data, elevationCm: next };
+            scheduleLp3dRebuild();
+            notifyStudioUi();
+            if (options.commit !== false) saveState();
+            return true;
+        },
         setSelectedBeamOptions: ({ flush, drop, curved, bottom } = {}) => {
             const cab = placedCabinets.find((c) => c.id === selectedCabId);
             if (!cab || !isCeilingBeamCab(cab)) return;
@@ -8597,6 +8689,7 @@ window.onload = () => {
     
     maybeInitLayoutPlannerUrlPreview();
     Promise.resolve(maybeLoadStudioDemoOnFirstOpen()).finally(() => {
+        rebaseHistory();
         studioLayoutReady = true;
         requestAnimationFrame(() => {
             fitViewToLayout();

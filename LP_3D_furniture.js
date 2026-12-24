@@ -12,9 +12,9 @@ import {
     makeBrassMaterial,
     makePlasterMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=26';
-import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=26';
-import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=26';
+} from './LP_3D_materials.js?v=28';
+import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=28';
+import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=28';
 
 /** @typedef {'wardrobe'|'tvCabinet'|'tv'|'kitchen'|'cooktop'|'bed'|'sofa'|'desk'|'toilet'|'basin'|'bathtub'|'shower'|'bathroom'|'fridge'|'washer'|'appliance'|'cabinet'|'door'|'window'|'wallSegment'|'rug'|'chair'|'light'|'switch'|'outlet'|'fan'|'stairs'|'column'|'plant'|'floorLamp'|'pendantLight'|'ceilingLight'|'trackLight'|'wallLight'|'wallAc'|'rangeHood'|'vanityDresser'|'mirror'|'wallArt'|'slatScreen'|'glassCabinet'|'roundTable'|'nestedTable'|'stackedWasher'|'officeChair'|'bench'|'ottoman'|'dishwasher'|'oven'|'microwave'|'waterDispenser'|'dehumidifier'|'robotVac'|'dryer'|'towelRack'|'laundrySink'|'coatRack'|'monitor'|'wallTv'|'wallCabinet'|'bookshelf'|'shoeCabinet'|'benchCabinet'|'dresser'|'nightstand'|'tvFeatureWall'|'floatingTvConsole'|'floatingShoe'|'mirrorSideboard'|'glassScreen'|'frostedSlider'|'stoneCoffee'|'boxLight'|'partition'|'curvedCorner'|'curvedAccent'|'archway'|'curvedColumn'|'curvedHalfWall'|'ceilingBeam'} FixtureDisplayCategory */
 
@@ -301,6 +301,9 @@ export function resolveFixtureMountBaseCm(category, cab, heightCm, wallHeightCm)
     if (category === 'ceilingBeam') {
         const drop = cab?.data?.beamFlush === false ? Math.max(0, Number(cab?.data?.beamDrop) || 0) : 0;
         return Math.max(0, wallH - heightCm - drop);
+    }
+    if (Number.isFinite(Number(cab?.data?.elevationCm))) {
+        return Math.max(0, Number(cab.data.elevationCm));
     }
     if (CEILING_MOUNT.has(category)) return Math.max(0, wallH - heightCm - 2);
     if (category === 'wallAc') return 210;
@@ -821,6 +824,58 @@ export function buildFixtureMeshGroup(THREE, fix) {
     return group;
 }
 
+function buildSakuraE8891(group, THREE, w, h, d, base) {
+    const shell = makePbrMaterial(THREE, { color: 0x1a1d22, roughness: 0.62, metalness: 0.38 });
+    const glass = makePbrMaterial(THREE, {
+        color: 0x0b1220,
+        roughness: 0.08,
+        metalness: 0.22,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+    });
+    const cavity = makePbrMaterial(THREE, { color: 0x111827, roughness: 0.7, metalness: 0.15 });
+    const rail = makeMetalMaterial(THREE, 0x9ca3af);
+    const chrome = makeMetalMaterial(THREE, 0xd6d3d1);
+    const panel = makePbrMaterial(THREE, { color: 0x05070b, roughness: 0.18, metalness: 0.45 });
+    const amber = makePbrMaterial(THREE, { color: 0xf59e0b, roughness: 0.3, metalness: 0.1 });
+    addBox(group, THREE, w, h, d - 1.2, shell, base, -0.4);
+    addBox(group, THREE, w - 8, h - 16, d - 10, cavity, base + 6, -1.2);
+    addBoxAt(group, THREE, w - 14, 0.7, 1.1, rail, 0, base + 16, d / 2 - 8);
+    addBoxAt(group, THREE, w - 14, 0.7, 1.1, rail, 0, base + 24, d / 2 - 8);
+    const door = addBox(group, THREE, w - 3, h - 12, 1.1, glass, base + 3, d / 2 - 0.4);
+    door.renderOrder = 4;
+    addBox(group, THREE, w - 2, 8.5, 1.4, panel, base + h - 9.2, d / 2 - 0.2);
+    addBoxAt(group, THREE, 16, 1.6, 0.4, amber, -10, base + h - 5.4, d / 2 + 0.6);
+    addBoxAt(group, THREE, 3.2, 1.6, 0.4, amber, 8, base + h - 5.4, d / 2 + 0.6);
+    addBoxAt(group, THREE, 3.2, 1.6, 0.4, amber, 13, base + h - 5.4, d / 2 + 0.6);
+    addBox(group, THREE, w * 0.72, 1.5, 2.2, chrome, base + h - 14, d / 2 + 1.1);
+    addBox(group, THREE, 18, 1.1, 0.35, makePbrMaterial(THREE, { color: 0xe5e7eb, roughness: 0.4, metalness: 0.5 }), base + 1.4, d / 2 + 0.2);
+}
+
+function buildSakuraE3625A(group, THREE, w, h, d, base) {
+    const steel = makeMetalMaterial(THREE, 0xd6d3d1);
+    const dark = makePbrMaterial(THREE, { color: 0x111827, roughness: 0.22, metalness: 0.28 });
+    const glass = makePbrMaterial(THREE, {
+        color: 0x0f172a,
+        roughness: 0.1,
+        metalness: 0.2,
+        transparent: true,
+        opacity: 0.68,
+        depthWrite: false,
+    });
+    const tray = makeMetalMaterial(THREE, 0xe5e7eb);
+    const led = makePbrMaterial(THREE, { color: 0x22c55e, roughness: 0.25, metalness: 0.1 });
+    addBox(group, THREE, w, h, d - 1.4, steel, base, -0.5);
+    addBox(group, THREE, w - 6, h - 8, d - 8, dark, base + 3, -1);
+    addBox(group, THREE, w - 12, 1.4, d - 16, tray, base + 10, 0);
+    const door = addBox(group, THREE, w - 4, h - 10, 1.1, glass, base + 3, d / 2 - 0.3);
+    door.renderOrder = 4;
+    addBox(group, THREE, w - 2, 5.5, 1.6, steel, base + h - 6, d / 2 - 0.1);
+    addBox(group, THREE, w * 0.42, 1.1, 1.2, dark, base + h - 3.2, d / 2 + 0.5);
+    addBoxAt(group, THREE, 2.2, 2.2, 0.6, led, w / 2 - 6, base + h - 3.4, d / 2 + 0.7);
+}
+
 function buildFixtureModelGroup(THREE, fix) {
     const group = new THREE.Group();
     const cat = fix.displayCategory || 'cabinet';
@@ -830,6 +885,15 @@ function buildFixtureModelGroup(THREE, fix) {
     const base = fix.baseYCm ?? fix.baseY ?? 0;
     const itemName = sanitizeFixtureDisplayName(fix.name || fix.label || '');
     group.userData.lp3dModelKind = cat;
+
+    if (/E8891/.test(itemName)) {
+        buildSakuraE8891(group, THREE, w, h, d, base);
+        return group;
+    }
+    if (/E3625A/.test(itemName)) {
+        buildSakuraE3625A(group, THREE, w, h, d, base);
+        return group;
+    }
 
     if (cat === 'door') {
         const sliding = /推拉|拉門/.test(itemName) && !/櫃/.test(itemName);
