@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=27';
-import { openPhotorealStudio } from './LP_photoreal.js?v=27';
+} from './LP_studio_ui.js?v=28';
+import { openPhotorealStudio } from './LP_photoreal.js?v=28';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=27';
-import { isCurvedWallName } from './LP_curved_walls.js?v=27';
+} from './LP_designpro.js?v=28';
+import { isCurvedWallName } from './LP_curved_walls.js?v=28';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -198,7 +198,7 @@ function applyLibraryFilter() {
             el.style.display = '';
             return;
         }
-        const name = (el.dataset.name || el.textContent || '').toLowerCase();
+        const name = (el.dataset.search || el.dataset.name || el.textContent || '').toLowerCase();
         const itemDrawer = el.dataset.drawer || 'furniture';
         const opening = el.dataset.opening === '1' || el.dataset.cabCat === '門窗隔間';
         const furnOk = drawer !== 'furniture' || furnitureCat === '全部' || el.dataset.furnCat === furnitureCat;
@@ -522,6 +522,10 @@ function syncInspectorFromSelection() {
             if (d && editing !== d) d.value = Math.round(cab.currentH);
         }
         if (h && editing !== h) h.value = Math.round(api.getCabinetHeightCm?.(cab) || 90);
+        const elev = document.getElementById('ux-elevation-cm');
+        const elevRow = document.getElementById('ux-elevation-row');
+        if (elevRow) elevRow.hidden = !!beam;
+        if (elev && editing !== elev) elev.value = Math.round(api.getSelectedElevationCm?.() || 0);
         const beamOpts = document.getElementById('ux-beam-options');
         if (beamOpts) beamOpts.hidden = !beam;
         if (beam) {
@@ -1149,6 +1153,15 @@ function bindUi() {
     });
     document.getElementById('ux-beam-curved')?.addEventListener('change', (e) => {
         studio()?.setSelectedBeamOptions?.({ curved: e.target.checked });
+    });
+    const commitElevation = (commit) => {
+        const input = document.getElementById('ux-elevation-cm');
+        if (!input) return;
+        studio()?.setSelectedElevationCm?.(input.value, { commit });
+    };
+    document.getElementById('ux-elevation-cm')?.addEventListener('change', () => {
+        commitElevation(true);
+        document.getElementById('ux-elevation-cm')?.blur();
     });
     document.getElementById('ux-beam-bottom')?.addEventListener('change', (e) => {
         studio()?.setSelectedBeamOptions?.({ bottom: Number(e.target.value), flush: false });
