@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=25';
+} from './LP_core.js?v=26';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=25';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=25';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=25';
+} from './LP_3D_furniture.js?v=26';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=26';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=26';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +48,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=25';
+} from './LP_room_layout.js?v=26';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=25';
+} from './LP_quotation_budgetweb_export.js?v=26';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=25';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=25';
+} from './LP_glbLoader.js?v=26';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=26';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=25';
+} from './LP_cabinet_style.js?v=26';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +81,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=25';
+} from './LP_designpro.js?v=26';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=25';
+} from './LP_tanxin_quote.js?v=26';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -119,7 +119,8 @@ let dragStartClient = { x: 0, y: 0 };
 let dragMovedPastThreshold = false;
 const CAB_DRAG_THRESHOLD_PX = 5;
 // [v8.12 修復] 明確宣告 canvas 變數，避免依賴隱式全域變數導致的潛在錯誤
-const canvas = document.getElementById('design-canvas');
+const canvas = document.getElementById('lp-world') || document.getElementById('design-canvas');
+const stageCanvas = document.getElementById('design-canvas');
 let studioPanState = null;
 let studioDrawPointer = null;
 let spacePanHeld = false;
@@ -149,8 +150,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=25&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=25';
+        ? `./LP_3DViewer.js?v=26&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=26';
 }
 
 async function ensureLp3dViewer() {
@@ -276,6 +277,10 @@ let annotationDragType = null; // 'box' or 'target'
 let annotationDragOffset = { x: 0, y: 0 }; // [修正] 補上遺漏的變數宣告
 // [v8.8 新增] 全局畫布縮放比列
 let viewScale = 1.0;
+let viewPanX = 0;
+let viewPanY = 0;
+let workspaceSizePx = 2000;
+let stageResizeObserver = null;
 // [v8.8 補回] 歷史紀錄堆疊
 let history = [];
 let historyIndex = -1;
@@ -1292,10 +1297,9 @@ function renderSingleArea(layer, area, isSelected) {
     group.addEventListener('mousedown', (e) => {
         if (area.type !== 'wall' || e.button !== 0 || isDrawing || pendingOpeningKind) return;
         if (e.target.closest?.('.ux-wall-dim')) return;
-        const rect = canvas.getBoundingClientRect();
-        const scale = viewScale || 1;
-        const x = (e.clientX - rect.left) / scale;
-        const y = (e.clientY - rect.top) / scale;
+        const point = clientToCanvasPoint(e.clientX, e.clientY);
+        const x = point.x;
+        const y = point.y;
         const hit = nearestWallEdge(area.points, x, y);
         if (!hit || hit.dist > 28) return;
         e.stopPropagation();
@@ -1513,12 +1517,7 @@ function updateWallHover(x, y) {
 }
 
 function canvasPointFromClient(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const scale = viewScale || 1;
-    return {
-        x: (clientX - rect.left) / scale,
-        y: (clientY - rect.top) / scale,
-    };
+    return clientToCanvasPoint(clientX, clientY);
 }
 
 function snapStructurePoint(x, y, eventLike = {}) {
@@ -1722,10 +1721,9 @@ function placePendingOpeningAt(e) {
     const name = kind === 'window' ? '大窗' : '單開門';
     const item = findCatalogItemByName(name) || fallbackOpeningItem(name);
     if (!item) return;
-    const rect = canvas.getBoundingClientRect();
-    const scale = viewScale || 1;
-    const x = (e.clientX - rect.left) / scale;
-    const y = (e.clientY - rect.top) / scale;
+    const point = clientToCanvasPoint(e.clientX, e.clientY);
+    const x = point.x;
+    const y = point.y;
     placeOpeningOnNearestWall(item, kind, { x, y });
     pendingOpeningKind = null;
     notifyStudioUi();
@@ -1789,9 +1787,9 @@ function clearVertexHandles() {
 // [新增] 新增工程標註
 function addAnnotation() {
     // 取得畫布中心點
-    const rect = canvas.getBoundingClientRect();
-    const centerX = (rect.width / 2 - 50) / viewScale; // 稍微偏移
-    const centerY = (rect.height / 2 - 20) / viewScale;
+    const center = getViewCenterCanvasPoint();
+    const centerX = center.x - 50;
+    const centerY = center.y - 20;
 
     const anno = {
         id: `anno-${Date.now()}`,
@@ -3078,10 +3076,9 @@ function dotProduct(v1, v2) {
  */
 function handleGlobalMove(e) {
     if (isRotatingCab && rotateDrag?.cab) {
-        const rotateRect = canvas.getBoundingClientRect();
-        const rotateScale = viewScale || 1;
-        const mx = (e.clientX - rotateRect.left) / rotateScale;
-        const my = (e.clientY - rotateRect.top) / rotateScale;
+        const rotatePoint = clientToCanvasPoint(e.clientX, e.clientY);
+        const mx = rotatePoint.x;
+        const my = rotatePoint.y;
         const angle = Math.atan2(my - rotateDrag.center.y, mx - rotateDrag.center.x);
         let deg = rotateDrag.startRotation + ((angle - rotateDrag.startAngle) * 180) / Math.PI;
         if (!e.altKey) deg = Math.round(deg / 15) * 15;
@@ -3091,10 +3088,9 @@ function handleGlobalMove(e) {
         return;
     }
     // [v8.14 修復] 拖曳時必須考慮畫布的縮放與位移，與 startCabDrag 保持一致
-    const rect = canvas.getBoundingClientRect();
-    const safeScale = viewScale || 1.0;
-    let mouseX = (e.clientX - rect.left) / safeScale;
-    let mouseY = (e.clientY - rect.top) / safeScale;
+    const pointer = clientToCanvasPoint(e.clientX, e.clientY);
+    let mouseX = pointer.x;
+    let mouseY = pointer.y;
 
     if (isDrawing) {
         if (currentDrawingType === 'wall') {
@@ -3799,11 +3795,7 @@ function canDragFloatingWindow(windowId) {
 
 /** 目前畫布邊長（px，與圖面 cm 1:1） */
 function getWorkspaceCanvasPx() {
-    const el = document.getElementById('design-canvas');
-    if (!el) return 2000;
-    const w = parseInt(el.style.width, 10);
-    if (Number.isFinite(w) && w > 0) return w;
-    return el.offsetWidth || 2000;
+    return workspaceSizePx || 2000;
 }
 
 function updateWorkspaceHeaderLabel(px) {
@@ -3815,11 +3807,12 @@ function updateWorkspaceHeaderLabel(px) {
 }
 
 function applyWorkspaceSize(sizeCm, opts = {}) {
-    const el = document.getElementById('design-canvas');
+    const el = document.getElementById('lp-world') || canvas;
     if (!el) return;
     let n = parseInt(sizeCm, 10);
     if (!Number.isFinite(n) || n < 800) n = 2000;
     if (n > 5600) n = 5600;
+    workspaceSizePx = n;
     el.style.width = `${n}px`;
     el.style.height = `${n}px`;
     try {
@@ -3861,14 +3854,85 @@ function initWorkspaceAndUiFromStorage() {
 
 function applyGridLayerVisibility() {
     const grid = document.getElementById('grid-layer');
+    if (grid) grid.style.display = 'none';
+    draw2dStage();
+}
+
+function sync2dCanvasSize() {
+    const stage = document.getElementById('lp-2d-canvas');
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!stage || !wrapper) return;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const width = Math.max(1, wrapper.clientWidth);
+    const height = Math.max(1, wrapper.clientHeight);
+    const nextW = Math.round(width * dpr);
+    const nextH = Math.round(height * dpr);
+    if (stage.width !== nextW || stage.height !== nextH) {
+        stage.width = nextW;
+        stage.height = nextH;
+    }
+    stage.style.width = `${width}px`;
+    stage.style.height = `${height}px`;
+    draw2dStage();
+}
+
+function draw2dStage() {
+    const stage = document.getElementById('lp-2d-canvas');
+    if (!stage) return;
+    const ctx = stage.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const width = stage.clientWidth || 1;
+    const height = stage.clientHeight || 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#f7f8fb';
+    ctx.fillRect(0, 0, width, height);
     const showToggle = document.getElementById('show-grid-toggle');
-    if (!grid) return;
     const show = showToggle ? showToggle.checked : true;
-    grid.style.display = show ? 'block' : 'none';
+    if (!show) return;
     const scale = viewScale || 1;
-    const line = Math.max(1, 1 / scale);
-    grid.style.backgroundImage = `linear-gradient(#cfd5de ${line}px, transparent ${line}px), linear-gradient(90deg, #cfd5de ${line}px, transparent ${line}px)`;
-    grid.style.backgroundSize = '50px 50px';
+    const step = 50 * scale;
+    if (step < 4) return;
+    const startX = ((viewPanX % step) + step) % step;
+    const startY = ((viewPanY % step) + step) % step;
+    ctx.beginPath();
+    ctx.strokeStyle = '#d5dbe3';
+    ctx.lineWidth = 1;
+    for (let x = startX; x <= width + 1; x += step) {
+        const px = Math.round(x) + 0.5;
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, height);
+    }
+    for (let y = startY; y <= height + 1; y += step) {
+        const py = Math.round(y) + 0.5;
+        ctx.moveTo(0, py);
+        ctx.lineTo(width, py);
+    }
+    ctx.stroke();
+}
+
+function applyViewCamera() {
+    if (!canvas) return;
+    canvas.style.transformOrigin = '0 0';
+    canvas.style.transform = `translate(${viewPanX}px, ${viewPanY}px) scale(${viewScale})`;
+    canvas.style.marginRight = '0px';
+    canvas.style.marginBottom = '0px';
+    const percentage = Math.round(viewScale * 100);
+    const displayEl = document.getElementById('zoom-level-display');
+    if (displayEl) displayEl.innerText = `${percentage}%`;
+    const statusZoom = document.getElementById('ux-status-zoom');
+    if (statusZoom) statusZoom.textContent = `${percentage}%`;
+    draw2dStage();
+    if (document.querySelector('.ux-wall-dim')) renderAllDrawnAreas();
+}
+
+function bind2dStageResize() {
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper || stageResizeObserver) return;
+    sync2dCanvasSize();
+    stageResizeObserver = new ResizeObserver(() => sync2dCanvasSize());
+    stageResizeObserver.observe(wrapper);
+    window.addEventListener('resize', sync2dCanvasSize);
 }
 
 function initGridAndSnapSettings() {
@@ -5325,11 +5389,9 @@ function startDrawing(type) {
 }
 
 function handleDrawingClick(e) {
-    const rect = canvas.getBoundingClientRect();
-    // [v8.16 修復] 繪圖點擊座標也必須考慮 viewScale，否則縮放後畫出來的點會偏離
-    const safeScale = viewScale || 1.0;
-    let x = (e.clientX - rect.left) / safeScale;
-    let y = (e.clientY - rect.top) / safeScale;
+    const drawPoint = clientToCanvasPoint(e.clientX, e.clientY);
+    let x = drawPoint.x;
+    let y = drawPoint.y;
 
     if (isDrawing && currentDrawingType === 'wall') {
         const resolved = resolveCurrentWallPoint(x, y, e.altKey);
@@ -5621,10 +5683,9 @@ function startRotateDrag(e, cab) {
     isRotatingCab = true;
     selectCabinet(cab.id);
     const center = { x: cab.x + cab.currentW / 2, y: cab.y + cab.currentH / 2 };
-    const rect = canvas.getBoundingClientRect();
-    const safeScale = viewScale || 1;
-    const mx = (e.clientX - rect.left) / safeScale;
-    const my = (e.clientY - rect.top) / safeScale;
+    const rotateStart = clientToCanvasPoint(e.clientX, e.clientY);
+    const mx = rotateStart.x;
+    const my = rotateStart.y;
     rotateDrag = {
         cab,
         center,
@@ -5647,8 +5708,8 @@ function startCabDrag(e, cab) {
             studioPanState = {
                 x: e.clientX,
                 y: e.clientY,
-                left: wrapper.scrollLeft,
-                top: wrapper.scrollTop,
+                panX: viewPanX,
+                panY: viewPanY,
                 moved: false,
             };
             document.body.classList.add('ux-panning');
@@ -5663,14 +5724,9 @@ function startCabDrag(e, cab) {
     isDraggingCab = true;
     currentDragCab = cab;
     selectCabinet(cab.id);
-    const rect = canvas.getBoundingClientRect();
-    // 注意：拖曳開始時不儲存狀態，在 endDrag 時才儲存
-    // [v8.8 修正] 紀錄拖曳起始點時，需將滑鼠目前位置轉換為「畫布內座標」
-    // 公式: (clientX - rect.left) / viewScale
-    // [v8.12 修正] 加入安全檢查，防止 viewScale 為 0 或 undefined 導致座標 NaN 造成元件消失
-    const safeScale = viewScale || 1.0;
-    const canvasX = (e.clientX - rect.left) / safeScale;
-    const canvasY = (e.clientY - rect.top) / safeScale;
+    const dragPoint = clientToCanvasPoint(e.clientX, e.clientY);
+    const canvasX = dragPoint.x;
+    const canvasY = dragPoint.y;
 
     if (isNaN(canvasX) || isNaN(canvasY)) {
         console.error('拖曳座標計算錯誤 (NaN)', { clientX: e.clientX, rect, safeScale });
@@ -5722,10 +5778,9 @@ function startAnnotationDrag(e, anno, type) {
     annotationDragType = type;
     selectAnnotation(anno.id);
     
-    const rect = canvas.getBoundingClientRect();
-    const safeScale = viewScale || 1.0;
-    const mouseX = (e.clientX - rect.left) / safeScale;
-    const mouseY = (e.clientY - rect.top) / safeScale;
+    const annoPoint = clientToCanvasPoint(e.clientX, e.clientY);
+    const mouseX = annoPoint.x;
+    const mouseY = annoPoint.y;
 
     // 計算偏移量，防止跳動
     if (type === 'box') {
@@ -5763,36 +5818,14 @@ function updateBgScale(scale) {
 
 // [v8.8 新增] 更新畫布縮放 (Zoom In/Out) - 不影響資料結構，只改變顯示比例
 function updateViewZoom(newScale) {
-    if (newScale < 0.1 || newScale > 5.0) return; // 限制縮放範圍
-    viewScale = newScale;
-
-    // 顯示當前比例 (四捨五入到整數百分比)
-    const percentage = Math.round(viewScale * 100);
-    const displayEl = document.getElementById('zoom-level-display');
-    if (displayEl) displayEl.innerText = `${percentage}%`;
-    const statusZoom = document.getElementById('ux-status-zoom');
-    if (statusZoom) statusZoom.textContent = `${percentage}%`;
-
-    // 應用縮放到 canvas
-    // 注意：依照使用者需求 [連同底圖及元件、比例不變]，我們直接對 canvas 應用 transform: scale
-    // 為了保持畫布左上角固定，使用 transform-origin: top left
-    canvas.style.transformOrigin = 'top left';
-    canvas.style.transform = `scale(${viewScale})`;
-
-    // [v8.12 修復] 解決 Zoom In 時無法捲動看到完整內容的問題
-    // 當使用 CSS transform 放大時，元素佔據的 layout 空間不會改變，導致捲軸不會出現。
-    // 我們透過動態設定 margin 來強制撐大 (或縮小) 父容器的 layout 空間。
-    const originalSize = getWorkspaceCanvasPx(); // 畫布原始邊長（px = cm）
-
-    // 計算視覺尺寸與原始尺寸的差值
-    // scale > 1: 正值，增加右/下 margin，撐大捲動範圍
-    // scale < 1: 負值，減少 layout 寬高，讓 margin: auto 能正確置中縮小後的畫布
-    const extraSpace = originalSize * (viewScale - 1);
-
-    canvas.style.marginRight = `${extraSpace}px`;
-    canvas.style.marginBottom = `${extraSpace}px`;
-    applyGridLayerVisibility();
-    if (document.querySelector('.ux-wall-dim')) renderAllDrawnAreas();
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper) {
+        viewScale = Math.min(3, Math.max(0.2, newScale));
+        applyViewCamera();
+        return;
+    }
+    const rect = wrapper.getBoundingClientRect();
+    zoomViewAtClientPoint(newScale, rect.left + rect.width / 2, rect.top + rect.height / 2);
 }
 
 // [v8.8 新增] 初始化縮放控制
@@ -6300,12 +6333,20 @@ function exportQuoteJson() {
 }
 
 function clientToCanvasPoint(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
+    const wrapper = document.getElementById('canvas-wrapper');
+    const rect = wrapper.getBoundingClientRect();
     const scale = viewScale || 1;
     return {
-        x: (clientX - rect.left) / scale,
-        y: (clientY - rect.top) / scale,
+        x: (clientX - rect.left - viewPanX) / scale,
+        y: (clientY - rect.top - viewPanY) / scale,
     };
+}
+
+function stageContainsClientPoint(clientX, clientY) {
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper || getComputedStyle(wrapper).visibility === 'hidden') return false;
+    const rect = wrapper.getBoundingClientRect();
+    return rect.width > 0 && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
 }
 
 function catalogDragFootprint(payload) {
@@ -6396,9 +6437,7 @@ function updateCatalogDropPreview(clientX, clientY) {
         const overlayOpen = overlay && overlay.getAttribute('aria-hidden') !== 'true' && getComputedStyle(overlay).display !== 'none';
         return overlayOpen && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
     })();
-    const canvasRect = canvas.getBoundingClientRect();
-    const canvasVisible = getComputedStyle(canvas).pointerEvents !== 'none' && canvasRect.width > 0;
-    const over2d = canvasVisible && clientX >= canvasRect.left && clientX <= canvasRect.right && clientY >= canvasRect.top && clientY <= canvasRect.bottom;
+    const over2d = stageContainsClientPoint(clientX, clientY);
     hideCatalogDropPreviews();
     if (over2d) {
         const point = clientToCanvasPoint(clientX, clientY);
@@ -6479,9 +6518,7 @@ function resolveCatalogDropPose(payload, clientX, clientY) {
     const overlayOpen = overlay && overlay.getAttribute('aria-hidden') !== 'true' && getComputedStyle(overlay).display !== 'none';
     const rect3d = canvas3d?.getBoundingClientRect();
     const over3d = overlayOpen && clientPointOverRect(clientX, clientY, rect3d);
-    const canvasRect = canvas.getBoundingClientRect();
-    const canvasVisible = getComputedStyle(canvas).pointerEvents !== 'none' && canvasRect.width > 0;
-    const over2d = canvasVisible && clientPointOverRect(clientX, clientY, canvasRect);
+    const over2d = stageContainsClientPoint(clientX, clientY);
     if (over2d && !over3d) {
         const point = clientToCanvasPoint(clientX, clientY);
         return { surface: '2d', pose: probeCatalogDropPose(payload, point.x, point.y), point };
@@ -6730,7 +6767,7 @@ function bindEventListeners() {
 
     // [v8.5 優化] 底圖拖曳邏輯重構：移至畫布層級監聽，解決點不到圖的問題
     // 原本綁定在 bg-layer，但 bg-layer 可能因圖片位移而跑掉或太小
-    canvas.addEventListener('mousedown', (e) => {
+    stageCanvas.addEventListener('mousedown', (e) => {
         if (structureTool && e.button === 0 && !isDrawing && !isBgEditMode) {
             startStructureDraft(e);
             return;
@@ -6739,7 +6776,7 @@ function bindEventListeners() {
             // 在底圖模式下，點擊畫布任何地方都可以拖曳底圖 (更直覺)
             e.preventDefault();
             e.stopPropagation();
-            canvas.focus({ preventScroll: true });
+            stageCanvas.focus({ preventScroll: true });
             historyGesture.begin();
             isDraggingBg = true;
             bgDragStart = { x: e.clientX, y: e.clientY };
@@ -6750,11 +6787,11 @@ function bindEventListeners() {
 
     // [v8.16 修復] 綁定繪圖點擊事件，讓使用者可以放置頂點
     // 原本的程式碼中似乎遺漏了這個綁定，導致點擊畫布無反應
-    canvas.addEventListener('pointerdown', (e) => {
+    stageCanvas.addEventListener('pointerdown', (e) => {
         if (!isDrawing || e.button !== 0) return;
         studioDrawPointer = { x: e.clientX, y: e.clientY };
     });
-    canvas.addEventListener('pointerup', (e) => {
+    stageCanvas.addEventListener('pointerup', (e) => {
         if (pendingOpeningKind && e.button === 0 && !isDrawing) {
             placePendingOpeningAt(e);
             return;
@@ -6763,7 +6800,7 @@ function bindEventListeners() {
         handleDrawingClick(e);
         studioDrawPointer = null;
     });
-    canvas.addEventListener('click', (e) => {
+    stageCanvas.addEventListener('click', (e) => {
         if (isDrawing) {
             e.preventDefault();
         }
@@ -7482,19 +7519,19 @@ function showDesignFilesDownloadComplete(dateString) {
 }
 
 function zoomViewAtClientPoint(newScale, clientX, clientY) {
-    if (newScale < 0.1 || newScale > 5.0) return;
-    if (Math.abs(newScale - (viewScale || 1)) < 0.0001) return;
+    const nextScale = Math.min(3, Math.max(0.2, newScale));
     const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper) return;
+    const stage = wrapper.getBoundingClientRect();
     const oldScale = viewScale || 1;
-    const canvasRect = canvas.getBoundingClientRect();
-    const localX = (clientX - canvasRect.left) / oldScale;
-    const localY = (clientY - canvasRect.top) / oldScale;
-    updateViewZoom(newScale);
-    const nextRect = canvas.getBoundingClientRect();
-    if (wrapper) {
-        wrapper.scrollLeft += (nextRect.left + localX * newScale) - clientX;
-        wrapper.scrollTop += (nextRect.top + localY * newScale) - clientY;
-    }
+    const sx = clientX - stage.left;
+    const sy = clientY - stage.top;
+    const worldX = (sx - viewPanX) / oldScale;
+    const worldY = (sy - viewPanY) / oldScale;
+    viewScale = nextScale;
+    viewPanX = sx - worldX * nextScale;
+    viewPanY = sy - worldY * nextScale;
+    applyViewCamera();
 }
 
 function zoomViewAroundViewportCenter(nextScale) {
@@ -7522,12 +7559,7 @@ function resetViewZoom() {
 function getViewCenterCanvasPoint() {
     const wrapper = document.getElementById('canvas-wrapper');
     const wrapRect = wrapper.getBoundingClientRect();
-    const canvasRect = canvas.getBoundingClientRect();
-    const scale = viewScale || 1;
-    return {
-        x: (wrapRect.left + wrapRect.width / 2 - canvasRect.left) / scale,
-        y: (wrapRect.top + wrapRect.height / 2 - canvasRect.top) / scale,
-    };
+    return clientToCanvasPoint(wrapRect.left + wrapRect.width / 2, wrapRect.top + wrapRect.height / 2);
 }
 
 function placeCatalogItemAtViewCenter(item) {
@@ -8063,8 +8095,8 @@ function bindStudioCanvasNavigation() {
         studioPanState = {
             x: e.clientX,
             y: e.clientY,
-            left: wrapper.scrollLeft,
-            top: wrapper.scrollTop,
+            panX: viewPanX,
+            panY: viewPanY,
             moved: false,
         };
         document.body.classList.add('ux-panning');
@@ -8076,6 +8108,9 @@ function bindStudioCanvasNavigation() {
         const onHandle = e.target.closest('.resize-handle') || e.target.closest('.rotate-handle');
         const panSurface = e.target === wrapper
             || e.target === canvas
+            || e.target === stageCanvas
+            || e.target.id === 'lp-2d-canvas'
+            || e.target.id === 'lp-world'
             || e.target.id === 'bg-layer'
             || e.target.id === 'bg-img'
             || e.target.id === 'grid-layer'
@@ -8103,8 +8138,9 @@ function bindStudioCanvasNavigation() {
         const dx = e.clientX - studioPanState.x;
         const dy = e.clientY - studioPanState.y;
         if (Math.abs(dx) + Math.abs(dy) > 3) studioPanState.moved = true;
-        wrapper.scrollLeft = studioPanState.left - dx;
-        wrapper.scrollTop = studioPanState.top - dy;
+        viewPanX = studioPanState.panX + dx;
+        viewPanY = studioPanState.panY + dy;
+        applyViewCamera();
     });
     window.addEventListener('mouseup', () => {
         studioPanState = null;
@@ -8119,7 +8155,7 @@ function bindStudioCanvasNavigation() {
         lp3dViewer?.restoreOrbitInteraction?.();
         notifyStudioUi();
     });
-    canvas.addEventListener('contextmenu', (e) => {
+    stageCanvas.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (!isDrawing) return;
@@ -8169,11 +8205,12 @@ function bindStudio3dMove() {
 // [v9.13 新增] 自動將視圖捲動到畫布中心
 function centerView() {
     const wrapper = document.getElementById('canvas-wrapper');
-    const canvasEl = document.getElementById('design-canvas');
-    if (wrapper && canvasEl) {
-        wrapper.scrollLeft = Math.max(0, (canvasEl.offsetWidth * (viewScale || 1) - wrapper.clientWidth) / 2);
-        wrapper.scrollTop = Math.max(0, (canvasEl.offsetHeight * (viewScale || 1) - wrapper.clientHeight) / 2);
-    }
+    if (!wrapper) return;
+    const scale = viewScale || 1;
+    const size = getWorkspaceCanvasPx();
+    viewPanX = (wrapper.clientWidth - size * scale) / 2;
+    viewPanY = (wrapper.clientHeight - size * scale) / 2;
+    applyViewCamera();
 }
 
 function fitViewToLayout() {
@@ -8213,14 +8250,12 @@ function fitViewToLayout() {
         (wrapper.clientWidth - 36) / contentW,
         (wrapper.clientHeight - 36) / contentH,
     )));
-    updateViewZoom(scale);
-    const canvasEl = document.getElementById('design-canvas');
-    const canvasOffsetX = canvasEl ? canvasEl.offsetLeft : 0;
-    const canvasOffsetY = canvasEl ? canvasEl.offsetTop : 0;
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
-    wrapper.scrollLeft = canvasOffsetX + cx * scale - wrapper.clientWidth / 2;
-    wrapper.scrollTop = canvasOffsetY + cy * scale - wrapper.clientHeight / 2;
+    viewScale = scale;
+    viewPanX = wrapper.clientWidth / 2 - cx * scale;
+    viewPanY = wrapper.clientHeight / 2 - cy * scale;
+    applyViewCamera();
 }
 
 // 應用程式進入點
@@ -8538,6 +8573,7 @@ window.onload = () => {
     };
     bindStudioCanvasNavigation();
     bindStudio3dMove();
+    bind2dStageResize();
     initWorkspaceAndUiFromStorage();
 
     // [修改] 初始化視窗狀態：預設打開工具箱和預算視窗，隱藏對應的最小化按鈕
