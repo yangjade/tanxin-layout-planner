@@ -12,9 +12,9 @@ import {
     makeBrassMaterial,
     makePlasterMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=20';
-import { sanitizeFixtureDisplayName } from './LP_designpro.js?v=20';
-import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=20';
+} from './LP_3D_materials.js?v=21';
+import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=21';
+import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=21';
 
 /** @typedef {'wardrobe'|'tvCabinet'|'tv'|'kitchen'|'cooktop'|'bed'|'sofa'|'desk'|'toilet'|'basin'|'bathtub'|'shower'|'bathroom'|'fridge'|'washer'|'appliance'|'cabinet'|'door'|'window'|'wallSegment'|'rug'|'chair'|'light'|'switch'|'outlet'|'fan'|'stairs'|'column'|'plant'|'floorLamp'|'pendantLight'|'ceilingLight'|'trackLight'|'wallLight'|'wallAc'|'rangeHood'|'vanityDresser'|'mirror'|'wallArt'|'slatScreen'|'glassCabinet'|'roundTable'|'nestedTable'|'stackedWasher'|'officeChair'|'bench'|'ottoman'|'dishwasher'|'oven'|'microwave'|'waterDispenser'|'dehumidifier'|'robotVac'|'dryer'|'towelRack'|'laundrySink'|'coatRack'|'monitor'|'wallTv'|'wallCabinet'|'bookshelf'|'shoeCabinet'|'benchCabinet'|'dresser'|'nightstand'|'tvFeatureWall'|'floatingTvConsole'|'floatingShoe'|'mirrorSideboard'|'glassScreen'|'frostedSlider'|'stoneCoffee'|'boxLight'|'partition'|'curvedCorner'|'curvedAccent'|'archway'|'curvedColumn'|'curvedHalfWall'|'ceilingBeam'} FixtureDisplayCategory */
 
@@ -748,12 +748,75 @@ export function attachDoorWindowPlanMarker(THREE, group, fix) {
     group.add(mesh);
 }
 
+const FINISH_TINT_SKIP = new Set([
+    'plant', 'light', 'floorLamp', 'pendantLight', 'ceilingLight', 'trackLight', 'wallLight',
+    'tv', 'wallTv', 'fridge', 'washer', 'stackedWasher', 'appliance', 'cooktop', 'rangeHood',
+    'wallAc', 'fan', 'switch', 'outlet', 'toilet', 'basin', 'bathtub', 'shower', 'bathroom',
+    'dishwasher', 'oven', 'microwave', 'waterDispenser', 'dehumidifier', 'robotVac', 'dryer',
+    'glassScreen', 'frostedSlider', 'glassCabinet', 'boxLight', 'monitor',
+]);
+
+const WALL_SPECIAL_FINISH = new Set(['art', 'plaster', 'microcement', 'travertine', 'slat', 'warm', 'stone']);
+
+export function fixtureFinishTintAllowed(displayCategory, finish) {
+    return !!finish && !FINISH_TINT_SKIP.has(displayCategory || '') && !WALL_SPECIAL_FINISH.has(finish);
+}
+
+function materialList(material) {
+    if (!material) return [];
+    return Array.isArray(material) ? material : [material];
+}
+
+function shouldTintFinishMaterial(mat) {
+    if (!mat?.color) return false;
+    if ((mat.metalness || 0) > 0.35) return false;
+    if (mat.transparent && (mat.opacity ?? 1) < 0.72) return false;
+    const emissiveLit = !!(mat.emissive && mat.emissive.getHex() !== 0 && (mat.emissiveIntensity || 0) > 0.2);
+    if (emissiveLit) return false;
+    const hex = mat.color.getHex();
+    if (hex <= 0x2c2c2c) return false;
+    return true;
+}
+
+/**
+ * 把程式模型或 GLB 的布料／木作／烤漆面改成右側色塊顏色。
+ * GLB 快取會共用材質，所以載入後的模型要先 clone。
+ */
+export function applyFinishToObject3D(THREE, root, finish, options = {}) {
+    if (!root || !finish) return root;
+    const palette = fixtureFinishPalette(finish);
+    const cloneMaterials = !!options.cloneMaterials;
+    root.traverse((obj) => {
+        if (!obj.isMesh || obj.userData?.lp3dContactShadow) return;
+        const mats = materialList(obj.material);
+        if (!mats.length) return;
+        const next = mats.map((mat) => {
+            const target = cloneMaterials && mat?.clone ? mat.clone() : mat;
+            if (!shouldTintFinishMaterial(target)) return target;
+            const fabric = (target.roughness || 0) >= 0.74;
+            target.color.setHex(fabric ? palette.fabric : palette.wood);
+            target.userData = target.userData || {};
+            target.userData.lp3dFinishTint = finish;
+            target.needsUpdate = true;
+            return target;
+        });
+        obj.material = Array.isArray(obj.material) ? next : next[0];
+    });
+    root.userData.lp3dFinishTint = finish;
+    return root;
+}
+
 /**
  * @param {typeof import('three')} THREE
  * @param {object} fix — descriptor fixture（含 displayCategory）
  */
 export function buildFixtureMeshGroup(THREE, fix) {
     const group = buildFixtureModelGroup(THREE, fix);
+    const finish = fix?.finish || '';
+    const cat = fix?.displayCategory || '';
+    if (finish && !FINISH_TINT_SKIP.has(cat) && !WALL_SPECIAL_FINISH.has(finish)) {
+        applyFinishToObject3D(THREE, group, finish);
+    }
     if (fix?.displayCategory !== 'ceilingBeam') attachFurnitureContactShadow(THREE, group, fix);
     return group;
 }

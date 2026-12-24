@@ -5,8 +5,8 @@ import { EffectComposer } from './vendor/three/examples/jsm/postprocessing/Effec
 import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from './vendor/three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
-import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=20';
-import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=20';
+import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=21';
+import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=21';
 import { Brush, Evaluator, SUBTRACTION } from './vendor/three-bvh-csg/index.module.js';
 import {
     buildLayout3DDescriptor,
@@ -22,13 +22,15 @@ import {
     boundsXZDelta,
     computeWalkRoomPreviewPose,
     expandFloorRingToInnerFace,
-} from './LP_3D_scene.js?v=20';
+} from './LP_3D_scene.js?v=21';
 import {
     buildFixtureMeshGroup,
     attachDoorWindowPlanMarker,
     createLabelSprite,
     LP_3D_CATEGORY_COLORS,
-} from './LP_3D_furniture.js?v=20';
+    applyFinishToObject3D,
+    fixtureFinishTintAllowed,
+} from './LP_3D_furniture.js?v=21';
 import {
     makePlasterMaterial,
     makeFloorMaterial,
@@ -37,22 +39,22 @@ import {
     applyFloorTextureAnisotropy,
     preloadFloorPhotoMaps,
     waitForFloorPhotoMaps,
-} from './LP_3D_materials.js?v=20';
+} from './LP_3D_materials.js?v=21';
 import {
     LP_3D_PIXEL_SAMPLE_RGB,
     colorDistanceRgb,
     isBgLikeRgb,
     isWallLikeRgb,
-} from './LP_3D_pixel_rgb.js?v=20';
-import { createWalkController } from './LP_3D_walk.js?v=20';
-import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=20';
+} from './LP_3D_pixel_rgb.js?v=21';
+import { createWalkController } from './LP_3D_walk.js?v=21';
+import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=21';
 import {
     ORBIT_CAMERA_PRESETS,
     computeOrbitPresetCamera,
     renderSceneToPngBlob,
     downloadBlobAsFile,
     formatLayout3DPngFilename,
-} from './LP_3D_snapshot.js?v=20';
+} from './LP_3D_snapshot.js?v=21';
 import {
     createWalkCollisionCache,
     resolveWalkBodyRadiusCm,
@@ -60,7 +62,7 @@ import {
     resolveOpeningCutterCenterOnWall,
     partitionSegmentToObb,
     partitionRotationY,
-} from './LP_3D_walk_collision.js?v=20';
+} from './LP_3D_walk_collision.js?v=21';
 import {
     lightingPresetById,
     sanitizeFixtureDisplayName,
@@ -70,7 +72,7 @@ import {
     cutawaySignature,
     shouldRefreshCutawayMaterials,
     shouldRecompileCutawayMaterials,
-} from './LP_designpro.js?v=20';
+} from './LP_designpro.js?v=21';
 
 /** ExtrudeGeometry 旋轉後 shape.y 對應 world -Z，與 fixture 的 centerZ 一致 */
 function shapePointXZ(p) {
@@ -729,6 +731,9 @@ export function createLayoutPlanner3DViewer(options) {
                     model.position.y = fix.baseYCm || 0;
                     live.add(model);
                     live.userData.lp3dGlbLoaded = true;
+                    if (fix.finishExplicit) {
+                        applyFinishToObject3D(THREE, model, fix.finish || 'oak', { cloneMaterials: true });
+                    }
                     applySelectionHighlight();
                 } catch (err) {
                     console.warn('[LP 3D] GLB fallback', fix.name || fix.label, err);
@@ -1305,8 +1310,10 @@ export function createLayoutPlanner3DViewer(options) {
             if (fix.mirrored) group.scale.x = -1;
             group.userData.lp3dFixtureId = fix.id;
             group.userData.lp3dFixtureKind = fix.kind;
+            group.userData.lp3dDisplayCategory = fix.displayCategory || '';
             group.userData.lp3dFootW = fix.widthCm;
             group.userData.lp3dFootD = fix.depthCm;
+            group.userData.lp3dFootH = fix.heightCm;
             fixtureGroups.current.set(fix.id, group);
             if (fix.kind === 'door' || fix.kind === 'window') {
                 attachDoorWindowPlanMarker(THREE, group, fix);
@@ -2458,6 +2465,38 @@ export function createLayoutPlanner3DViewer(options) {
         },
         hideCatalogDropPreview() {
             if (catalogDropPreview) catalogDropPreview.visible = false;
+        },
+        applyFixtureFinish(id, finish) {
+            const group = fixtureGroups.current.get(id);
+            if (!group || !fixtureFinishTintAllowed(group.userData.lp3dDisplayCategory, finish)) return false;
+            applyFinishToObject3D(THREE, group, finish, { cloneMaterials: !!group.userData.lp3dGlbLoaded });
+            return true;
+        },
+        setFixtureLivePose(id, pose = {}) {
+            const group = fixtureGroups.current.get(id);
+            if (!group) return false;
+            if (Number.isFinite(pose.rotationDeg)) {
+                group.rotation.y = (-pose.rotationDeg * Math.PI) / 180;
+            }
+            if (Number.isFinite(pose.centerX)) group.position.x = pose.centerX;
+            if (Number.isFinite(pose.centerZ)) group.position.z = pose.centerZ;
+            const prevW = Number(group.userData.lp3dFootW) || 0;
+            const prevD = Number(group.userData.lp3dFootD) || 0;
+            const prevH = Number(group.userData.lp3dFootH) || 0;
+            if (Number.isFinite(pose.widthCm) && pose.widthCm > 0 && prevW > 0) {
+                const sign = group.scale.x < 0 ? -1 : 1;
+                group.scale.x = sign * Math.abs(group.scale.x || 1) * (pose.widthCm / prevW);
+                group.userData.lp3dFootW = pose.widthCm;
+            }
+            if (Number.isFinite(pose.depthCm) && pose.depthCm > 0 && prevD > 0) {
+                group.scale.z *= pose.depthCm / prevD;
+                group.userData.lp3dFootD = pose.depthCm;
+            }
+            if (Number.isFinite(pose.heightCm) && pose.heightCm > 0 && prevH > 0) {
+                group.scale.y *= pose.heightCm / prevH;
+                group.userData.lp3dFootH = pose.heightCm;
+            }
+            return true;
         },
     };
     return viewer;

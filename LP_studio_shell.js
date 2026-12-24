@@ -8,16 +8,17 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=20';
-import { openPhotorealStudio } from './LP_photoreal.js?v=20';
+} from './LP_studio_ui.js?v=21';
+import { openPhotorealStudio } from './LP_photoreal.js?v=21';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
     furnitureCategoryForItem,
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
-} from './LP_designpro.js?v=20';
-import { isCurvedWallName } from './LP_curved_walls.js?v=20';
+    catalogNameForReplaceSelect,
+} from './LP_designpro.js?v=21';
+import { isCurvedWallName } from './LP_curved_walls.js?v=21';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -238,12 +239,21 @@ function renderSeedCombos() {
     )).join('');
     list.dataset.ready = '1';
     list.querySelectorAll('[data-combo]').forEach((btn) => {
+        btn.draggable = true;
         btn.addEventListener('pointerdown', (event) => {
             studio()?.beginCatalogPointerDrag?.(event, {
                 kind: 'combo',
                 comboId: btn.dataset.combo,
                 label: btn.textContent,
             });
+        });
+        btn.addEventListener('dragstart', (event) => {
+            const payload = {
+                kind: 'combo',
+                comboId: btn.dataset.combo,
+                label: btn.textContent,
+            };
+            studio()?.armCatalogHtmlDrag?.(payload, event.dataTransfer);
         });
         btn.addEventListener('click', (event) => {
             if (studio()?.consumeCatalogClickSuppress?.()) {
@@ -315,9 +325,22 @@ function fillReplaceSelect(cab) {
         return true;
     });
     const current = cab?.data?.name || '';
-    select.innerHTML = options.map((item) => (
-        `<option value="${item.name}" ${item.name === current ? 'selected' : ''}>${sanitizeFixtureDisplayName(item.name)}</option>`
-    )).join('');
+    const matched = catalogNameForReplaceSelect(current, options.map((item) => item.name));
+    const rows = options.map((item) => (
+        `<option value="${item.name}" ${item.name === matched ? 'selected' : ''}>${sanitizeFixtureDisplayName(item.name)}</option>`
+    ));
+    if (current && !options.some((item) => item.name === current) && matched !== current) {
+        rows.unshift(`<option value="${current}" selected>${sanitizeFixtureDisplayName(current)}</option>`);
+        select.innerHTML = rows.join('');
+        select.value = current;
+        return;
+    }
+    if (current && !options.some((item) => item.name === matched)) {
+        rows.unshift(`<option value="${current}" selected>${sanitizeFixtureDisplayName(current)}</option>`);
+    }
+    select.innerHTML = rows.join('');
+    if (current && [...select.options].some((opt) => opt.value === current)) select.value = current;
+    else if (matched) select.value = matched;
 }
 
 function closeMoreMenu() {
@@ -455,16 +478,17 @@ function syncInspectorFromSelection() {
         if (wLabel) wLabel.textContent = beam ? '樑寬 W' : '寬 W';
         if (dLabel) dLabel.textContent = beam ? '樑長 L' : '深 D';
         if (hLabel) hLabel.textContent = beam ? '樑深 H' : '高 H';
+        const editing = document.activeElement;
         if (beam) {
             const beamW = Math.min(cab.currentW, cab.currentH);
             const beamL = Math.max(cab.currentW, cab.currentH);
-            if (w) w.value = Math.round(beamW);
-            if (d) d.value = Math.round(beamL);
+            if (w && editing !== w) w.value = Math.round(beamW);
+            if (d && editing !== d) d.value = Math.round(beamL);
         } else {
-            if (w) w.value = Math.round(cab.currentW);
-            if (d) d.value = Math.round(cab.currentH);
+            if (w && editing !== w) w.value = Math.round(cab.currentW);
+            if (d && editing !== d) d.value = Math.round(cab.currentH);
         }
-        if (h) h.value = Math.round(api.getCabinetHeightCm?.(cab) || 90);
+        if (h && editing !== h) h.value = Math.round(api.getCabinetHeightCm?.(cab) || 90);
         const beamOpts = document.getElementById('ux-beam-options');
         if (beamOpts) beamOpts.hidden = !beam;
         if (beam) {
@@ -478,7 +502,9 @@ function syncInspectorFromSelection() {
             const curved = document.getElementById('ux-beam-curved');
             if (curved) curved.checked = !!(cab.curvedSoffit || cab.data?.curvedSoffit);
         }
-        if (rot) rot.value = Math.round(cab.rotation || 0);
+        if (rot && editing !== rot) rot.value = Math.round(cab.rotation || 0);
+        const rotVal = document.getElementById('ux-dim-rot-val');
+        if (rotVal) rotVal.textContent = String(Math.round(cab.rotation || 0));
         document.querySelectorAll('#ux-mat-swatches [data-finish]').forEach((btn) => {
             btn.classList.toggle('ux-active', btn.dataset.finish === (cab.finish || cab.data?.finish || 'oak'));
         });
@@ -887,18 +913,24 @@ function bindUi() {
     const bindGlbDrop = (el) => {
         if (!el) return;
         el.addEventListener('dragover', (ev) => {
-            if ([...(ev.dataTransfer?.types || [])].includes('Files')) ev.preventDefault();
+            if ([...(ev.dataTransfer?.types || [])].includes('Files')) {
+                ev.preventDefault();
+                if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
+            }
         });
         el.addEventListener('drop', async (ev) => {
-            const file = [...(ev.dataTransfer?.files || [])].find((f) => /\.(glb|gltf|dae|zip)$/i.test(f.name));
-            if (!file) return;
+            const files = [...(ev.dataTransfer?.files || [])];
+            if (!files.length) return;
             ev.preventDefault();
-            await studio()?.importGlbFile?.(file);
+            await studio()?.handleDroppedModelFiles?.(files, ev.clientX, ev.clientY);
         });
     };
     bindGlbDrop(document.getElementById('lp-3d-viewport'));
     bindGlbDrop(document.getElementById('lp-3d-overlay'));
     bindGlbDrop(document.getElementById('canvas-wrapper'));
+    bindGlbDrop(document.getElementById('ux-import-glb'));
+    bindGlbDrop(document.getElementById('ux-import-model-plan'));
+    document.querySelectorAll('.ux-warehouse-row').forEach(bindGlbDrop);
 
     document.getElementById('ux-load-demo')?.addEventListener('click', () => studio()?.loadDemoLayout?.());
     document.getElementById('ux-clear-layout')?.addEventListener('click', () => studio()?.clearLayout?.());
@@ -913,6 +945,17 @@ function bindUi() {
         });
     });
 
+    const readPositive = (id) => {
+        const raw = document.getElementById(id)?.value;
+        if (raw === '' || raw == null) return null;
+        const n = Number(raw);
+        return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    const syncRotReadout = () => {
+        const rotVal = document.getElementById('ux-dim-rot-val');
+        const rot = document.getElementById('ux-dim-rot');
+        if (rotVal && rot) rotVal.textContent = String(Math.round(Number(rot.value) || 0));
+    };
     const applyDim = () => {
         const api = studio();
         if (!api?.getSelectedCabinet?.() && api?.getSelectedArea?.()) {
@@ -920,25 +963,40 @@ function bindUi() {
             return;
         }
         const cab = api?.getSelectedCabinet?.();
+        if (!cab) return;
         const beam = /天花板大樑|天花板樑/.test(String(cab?.data?.name || ''));
-        const dimW = Number(document.getElementById('ux-dim-w')?.value);
-        const dimD = Number(document.getElementById('ux-dim-d')?.value);
-        let width = dimW;
-        let depth = dimD;
-        if (beam && cab) {
+        let width = readPositive('ux-dim-w');
+        let depth = readPositive('ux-dim-d');
+        if (beam && cab && width != null && depth != null) {
             const longIsW = cab.currentW >= cab.currentH;
+            const dimW = width;
+            const dimD = depth;
             width = longIsW ? dimD : dimW;
             depth = longIsW ? dimW : dimD;
         }
+        const height = readPositive('ux-dim-h');
+        const rotationRaw = document.getElementById('ux-dim-rot')?.value;
+        const rotation = Number(rotationRaw);
+        syncRotReadout();
         api?.updateSelectedDimensions?.({
-            width,
-            depth,
-            height: Number(document.getElementById('ux-dim-h')?.value),
-            rotation: Number(document.getElementById('ux-dim-rot')?.value),
+            width: width ?? undefined,
+            depth: depth ?? undefined,
+            height: height ?? undefined,
+            rotation: Number.isFinite(rotation) ? rotation : undefined,
         });
     };
     ['ux-dim-w', 'ux-dim-d', 'ux-dim-h', 'ux-dim-rot'].forEach((id) => {
-        document.getElementById(id)?.addEventListener('change', applyDim);
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', applyDim);
+        el.addEventListener('change', applyDim);
+        el.addEventListener('blur', applyDim);
+        el.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+                ev.preventDefault();
+                applyDim();
+            }
+        });
     });
     document.getElementById('ux-beam-flush')?.addEventListener('change', (e) => {
         studio()?.setSelectedBeamOptions?.({ flush: e.target.checked });

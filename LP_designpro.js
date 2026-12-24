@@ -371,6 +371,46 @@ export function sanitizeFixtureDisplayName(name) {
         .replace(/[lL]\s*型/g, 'L型');
 }
 
+/** 右側材質色塊對應的 2D／3D 顏色。舊存檔沒有 finish 時維持 oak。 */
+export const FIXTURE_FINISH_COLORS = {
+    oak: { fabric: 0xc4a484, fabricAccent: 0xd7c0a4, wood: 0xd7b48a, plan: '#c4a484', planStroke: '#8d6e63', planAccent: '#e7d3b0' },
+    walnut: { fabric: 0x6b4226, fabricAccent: 0x8a5a32, wood: 0x6b4226, plan: '#6b4226', planStroke: '#3f2414', planAccent: '#8a5a32' },
+    white: { fabric: 0xf4f1ea, fabricAccent: 0xffffff, wood: 0xf4f1ea, plan: '#f4f1ea', planStroke: '#94a3b8', planAccent: '#ffffff' },
+    gray: { fabric: 0x9ca3af, fabricAccent: 0xc5cad1, wood: 0xb8bec6, plan: '#9ca3af', planStroke: '#4b5563', planAccent: '#d1d5db' },
+};
+
+export function fixtureFinishPalette(finish) {
+    return FIXTURE_FINISH_COLORS[finish] || FIXTURE_FINISH_COLORS.oak;
+}
+
+const REPLACE_NAME_ALIASES = {
+    地毯: '客廳大地毯',
+    大地毯: '客廳大地毯',
+};
+
+/** 替換款式下拉要對上的目錄名稱；示範配置裡的「地毯」對到客廳大地毯。 */
+export function catalogNameForReplaceSelect(currentName, optionNames = []) {
+    const current = String(currentName || '').trim();
+    const names = optionNames.map((name) => String(name || ''));
+    if (!current) return '';
+    if (names.includes(current)) return current;
+    const alias = REPLACE_NAME_ALIASES[current];
+    if (alias && names.includes(alias)) return alias;
+    const partial = names.find((name) => name.includes(current) || current.includes(name));
+    return partial || current;
+}
+
+const PLAN_KEEP_FILL = /^(#fff|#ffffff|#f8fafc|#f4efe6|#fffaf3|white|none)$/i;
+
+/** 把平面 SVG 的主色改成目前材質，保留白色枕頭與高光。 */
+export function recolorPlanSvg(svg, finish) {
+    if (!svg || !finish) return svg;
+    const palette = fixtureFinishPalette(finish);
+    return String(svg)
+        .replace(/fill="([^"]+)"/g, (full, value) => (PLAN_KEEP_FILL.test(value) ? full : `fill="${palette.plan}"`))
+        .replace(/stroke="([^"]+)"/g, (full, value) => (PLAN_KEEP_FILL.test(value) ? full : `stroke="${palette.planStroke}"`));
+}
+
 export const CUTAWAY_PLANE_EPS_CM = 1.5;
 export const WALL_FACING_HYSTERESIS = 0.08;
 

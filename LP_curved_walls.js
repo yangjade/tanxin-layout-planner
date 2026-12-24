@@ -7,7 +7,7 @@ import {
     makePlasterMaterial,
     makeWoodMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=20';
+} from './LP_3D_materials.js?v=21';
 
 export const CURVED_WALL_NAMES = [
     '圓弧轉角牆',
@@ -61,13 +61,15 @@ export function curvedWallPlanSvg(name, width, depth) {
 
 function wallMaterial(THREE, finish) {
     if (finish === 'slat' || finish === 'walnut') return makeWoodMaterial(THREE, false, finish === 'walnut' ? 'walnut' : 'oak');
+    if (finish === 'oak') return makeWoodMaterial(THREE, true, 'oak');
     if (finish === 'travertine' || finish === 'stone') return makeMarbleMaterial(THREE);
     if (finish === 'microcement' || finish === 'gray') {
-        return makePbrMaterial(THREE, { color: 0xcbbba8, roughness: 0.86, metalness: 0 });
+        return makePbrMaterial(THREE, { color: finish === 'gray' ? 0x9ca3af : 0xcbbba8, roughness: 0.86, metalness: 0 });
     }
     if (finish === 'art' || finish === 'warm') {
         return makePbrMaterial(THREE, { color: 0xe4d3c0, roughness: 0.9, metalness: 0 });
     }
+    if (finish === 'white') return makePlasterMaterial(THREE, 0xf4f1ea);
     return makePlasterMaterial(THREE, 0xf3efe8);
 }
 
