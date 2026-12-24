@@ -5,8 +5,8 @@ import { EffectComposer } from './vendor/three/examples/jsm/postprocessing/Effec
 import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from './vendor/three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
-import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=26';
-import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=26';
+import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=29';
+import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=29';
 import { Brush, Evaluator, SUBTRACTION } from './vendor/three-bvh-csg/index.module.js';
 import {
     buildLayout3DDescriptor,
@@ -22,7 +22,7 @@ import {
     boundsXZDelta,
     computeWalkRoomPreviewPose,
     expandFloorRingToInnerFace,
-} from './LP_3D_scene.js?v=26';
+} from './LP_3D_scene.js?v=29';
 import {
     buildFixtureMeshGroup,
     attachDoorWindowPlanMarker,
@@ -30,7 +30,7 @@ import {
     LP_3D_CATEGORY_COLORS,
     applyFinishToObject3D,
     fixtureFinishTintAllowed,
-} from './LP_3D_furniture.js?v=26';
+} from './LP_3D_furniture.js?v=29';
 import {
     makePlasterMaterial,
     makeFloorMaterial,
@@ -39,22 +39,22 @@ import {
     applyFloorTextureAnisotropy,
     preloadFloorPhotoMaps,
     waitForFloorPhotoMaps,
-} from './LP_3D_materials.js?v=26';
+} from './LP_3D_materials.js?v=29';
 import {
     LP_3D_PIXEL_SAMPLE_RGB,
     colorDistanceRgb,
     isBgLikeRgb,
     isWallLikeRgb,
-} from './LP_3D_pixel_rgb.js?v=26';
-import { createWalkController } from './LP_3D_walk.js?v=26';
-import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=26';
+} from './LP_3D_pixel_rgb.js?v=29';
+import { createWalkController } from './LP_3D_walk.js?v=29';
+import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=29';
 import {
     ORBIT_CAMERA_PRESETS,
     computeOrbitPresetCamera,
     renderSceneToPngBlob,
     downloadBlobAsFile,
     formatLayout3DPngFilename,
-} from './LP_3D_snapshot.js?v=26';
+} from './LP_3D_snapshot.js?v=29';
 import {
     createWalkCollisionCache,
     resolveWalkBodyRadiusCm,
@@ -62,7 +62,7 @@ import {
     resolveOpeningCutterCenterOnWall,
     partitionSegmentToObb,
     partitionRotationY,
-} from './LP_3D_walk_collision.js?v=26';
+} from './LP_3D_walk_collision.js?v=29';
 import {
     lightingPresetById,
     sanitizeFixtureDisplayName,
@@ -72,7 +72,7 @@ import {
     cutawaySignature,
     shouldRefreshCutawayMaterials,
     shouldRecompileCutawayMaterials,
-} from './LP_designpro.js?v=26';
+} from './LP_designpro.js?v=29';
 
 /** ExtrudeGeometry 旋轉後 shape.y 對應 world -Z，與 fixture 的 centerZ 一致 */
 function shapePointXZ(p) {
@@ -321,7 +321,9 @@ export function createLayoutPlanner3DViewer(options) {
     let floorOpacity = 1;
     let labelsVisible = false;
     let selectedFixtureId = null;
+    let selectedFixtureIds = [];
     let selectionHelper = null;
+    let selectionHelpers = [];
     let selectionHelperCaptureHidden = false;
     let fixtureDrag = null;
     let catalogDragLock = false;
@@ -937,6 +939,11 @@ export function createLayoutPlanner3DViewer(options) {
     }
 
     function clearSelectionHelper() {
+        selectionHelpers.forEach((helper) => {
+            scene?.remove(helper);
+            disposeObject3D(helper);
+        });
+        selectionHelpers = [];
         if (!selectionHelper) return;
         scene?.remove(selectionHelper);
         disposeObject3D(selectionHelper);
@@ -945,29 +952,33 @@ export function createLayoutPlanner3DViewer(options) {
 
     function applySelectionHighlight() {
         clearSelectionHelper();
-        if (!selectedFixtureId || !scene) return;
-        const group = fixtureGroups.current.get(selectedFixtureId);
-        if (!group) return;
-        const box = new THREE.Box3().setFromObject(group);
-        if (box.isEmpty()) return;
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-        const helper = new THREE.LineSegments(
-            new THREE.EdgesGeometry(new THREE.BoxGeometry(
-                Math.max(size.x, 4) + 4,
-                Math.max(size.y, 4) + 4,
-                Math.max(size.z, 4) + 4,
-            )),
-            new THREE.LineBasicMaterial({ color: 0x00e5ff, depthTest: false }),
-        );
-        helper.position.copy(center);
-        helper.renderOrder = 1000;
-        helper.userData.lp3dSelection = true;
-        helper.visible = !selectionHelperCaptureHidden;
-        selectionHelper = helper;
-        scene.add(helper);
+        if (!scene) return;
+        const ids = selectedFixtureIds.length ? selectedFixtureIds : (selectedFixtureId ? [selectedFixtureId] : []);
+        ids.forEach((id) => {
+            const group = fixtureGroups.current.get(id);
+            if (!group) return;
+            const box = new THREE.Box3().setFromObject(group);
+            if (box.isEmpty()) return;
+            const size = new THREE.Vector3();
+            const center = new THREE.Vector3();
+            box.getSize(size);
+            box.getCenter(center);
+            const helper = new THREE.LineSegments(
+                new THREE.EdgesGeometry(new THREE.BoxGeometry(
+                    Math.max(size.x, 4) + 4,
+                    Math.max(size.y, 4) + 4,
+                    Math.max(size.z, 4) + 4,
+                )),
+                new THREE.LineBasicMaterial({ color: 0x00e5ff, depthTest: false }),
+            );
+            helper.position.copy(center);
+            helper.renderOrder = 1000;
+            helper.userData.lp3dSelection = true;
+            helper.visible = !selectionHelperCaptureHidden;
+            selectionHelpers.push(helper);
+            selectionHelper = helper;
+            scene.add(helper);
+        });
     }
 
     function findFixtureIdFromObject(obj) {
@@ -1007,7 +1018,7 @@ export function createLayoutPlanner3DViewer(options) {
         selectedFixtureId = id;
         applySelectionHighlight();
         if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('lp-3d-select', { detail: { id } }));
+            window.dispatchEvent(new CustomEvent('lp-3d-select', { detail: { id, additive: !!event.shiftKey } }));
         }
         if (id) {
             const floorPt = canvasPointFromFloorHit();
@@ -2340,6 +2351,12 @@ export function createLayoutPlanner3DViewer(options) {
         },
         setSelectedFixtureId(id) {
             selectedFixtureId = id || null;
+            selectedFixtureIds = id ? [id] : [];
+            applySelectionHighlight();
+        },
+        setSelectedFixtureIds(ids) {
+            selectedFixtureIds = Array.isArray(ids) ? ids.filter(Boolean) : [];
+            selectedFixtureId = selectedFixtureIds[0] || null;
             applySelectionHighlight();
         },
         setFixtureCanvasPose(id, x, y) {
@@ -2423,6 +2440,14 @@ export function createLayoutPlanner3DViewer(options) {
         getLastDescriptor() {
             return lastDesc;
         },
+        getFixtureIds() {
+            return [...fixtureGroups.current.keys()];
+        },
+        getFixturePose(id) {
+            const group = fixtureGroups.current.get(id);
+            if (!group) return null;
+            return { x: group.position.x, z: group.position.z, id };
+        },
         setHqLighting(on) {
             hqLighting = !!on;
             if (sunLight?.shadow) {
@@ -2443,6 +2468,7 @@ export function createLayoutPlanner3DViewer(options) {
         },
         setSelectionHelperCaptureHidden(hidden) {
             selectionHelperCaptureHidden = !!hidden;
+            selectionHelpers.forEach((helper) => { helper.visible = !selectionHelperCaptureHidden; });
             if (selectionHelper) selectionHelper.visible = !selectionHelperCaptureHidden;
         },
         getPhotorealContext() {

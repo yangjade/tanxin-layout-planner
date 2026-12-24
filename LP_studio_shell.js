@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=26';
-import { openPhotorealStudio } from './LP_photoreal.js?v=26';
+} from './LP_studio_ui.js?v=29';
+import { openPhotorealStudio } from './LP_photoreal.js?v=29';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=26';
-import { isCurvedWallName } from './LP_curved_walls.js?v=26';
+} from './LP_designpro.js?v=29';
+import { isCurvedWallName } from './LP_curved_walls.js?v=29';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -198,7 +198,7 @@ function applyLibraryFilter() {
             el.style.display = '';
             return;
         }
-        const name = (el.dataset.name || el.textContent || '').toLowerCase();
+        const name = (el.dataset.search || el.dataset.name || el.textContent || '').toLowerCase();
         const itemDrawer = el.dataset.drawer || 'furniture';
         const opening = el.dataset.opening === '1' || el.dataset.cabCat === '門窗隔間';
         const furnOk = drawer !== 'furniture' || furnitureCat === '全部' || el.dataset.furnCat === furnitureCat;
@@ -410,6 +410,9 @@ function positionQuickActions() {
     }
     bar.querySelector('#ux-qa-rotate')?.toggleAttribute('hidden', !id);
     bar.querySelector('#ux-qa-dup')?.toggleAttribute('hidden', !id);
+    const selectionCount = state.selectionCount || (id ? 1 : 0);
+    bar.querySelector('#ux-qa-group')?.toggleAttribute('hidden', !(selectionCount >= 2 && !state.selectionGrouped));
+    bar.querySelector('#ux-qa-ungroup')?.toggleAttribute('hidden', !state.selectionGrouped);
     const rect = el.getBoundingClientRect();
     bar.classList.add('ux-open');
     const barW = bar.offsetWidth || 280;
@@ -467,6 +470,7 @@ function syncPriceInspector() {
 
 function syncInspectorFromSelection() {
     const api = studio();
+    const state = api?.getUiState?.() || {};
     const cab = api?.getSelectedCabinet?.();
     const area = api?.getSelectedArea?.();
     const nameEl = document.getElementById('ux-sel-name');
@@ -503,7 +507,15 @@ function syncInspectorFromSelection() {
         if (w) { w.min = '1'; w.removeAttribute('max'); }
         if (d) { d.min = '1'; d.removeAttribute('max'); }
         if (h) { h.min = '1'; h.removeAttribute('max'); }
-        if (nameEl) nameEl.textContent = sanitizeFixtureDisplayName(cab.data?.name) || '已選物件';
+        const selectionCount = state.selectionCount || 1;
+        if (nameEl) {
+            if (state.selectionGrouped) nameEl.textContent = `群組 · ${selectionCount} 個元件`;
+            else if (selectionCount > 1) nameEl.textContent = `已選取 ${selectionCount} 個元件`;
+            else nameEl.textContent = sanitizeFixtureDisplayName(cab.data?.name) || '已選物件';
+        }
+        const showGroup = selectionCount >= 2 && !state.selectionGrouped;
+        document.getElementById('ux-act-group')?.toggleAttribute('hidden', !showGroup);
+        document.getElementById('ux-act-ungroup')?.toggleAttribute('hidden', !state.selectionGrouped);
         const beam = /天花板大樑|天花板樑/.test(String(cab.data?.name || ''));
         const wLabel = document.getElementById('ux-dim-w-label');
         const dLabel = document.getElementById('ux-dim-d-label');
@@ -522,6 +534,10 @@ function syncInspectorFromSelection() {
             if (d && editing !== d) d.value = Math.round(cab.currentH);
         }
         if (h && editing !== h) h.value = Math.round(api.getCabinetHeightCm?.(cab) || 90);
+        const elev = document.getElementById('ux-elevation-cm');
+        const elevRow = document.getElementById('ux-elevation-row');
+        if (elevRow) elevRow.hidden = !!beam;
+        if (elev && editing !== elev) elev.value = Math.round(api.getSelectedElevationCm?.() || 0);
         const beamOpts = document.getElementById('ux-beam-options');
         if (beamOpts) beamOpts.hidden = !beam;
         if (beam) {
@@ -640,8 +656,14 @@ function bindUi() {
     });
     setRail('plan');
 
-    document.getElementById('ux-undo-btn')?.addEventListener('click', () => document.getElementById('undo-btn')?.click());
-    document.getElementById('ux-redo-btn')?.addEventListener('click', () => document.getElementById('redo-btn')?.click());
+    document.getElementById('ux-undo-btn')?.addEventListener('click', () => {
+        document.getElementById('undo-btn')?.click();
+        document.getElementById('ux-undo-btn')?.blur();
+    });
+    document.getElementById('ux-redo-btn')?.addEventListener('click', () => {
+        document.getElementById('redo-btn')?.click();
+        document.getElementById('ux-redo-btn')?.blur();
+    });
     document.getElementById('ux-quote-btn')?.addEventListener('click', () => document.getElementById('show-budget-modal-btn')?.click());
     document.getElementById('ux-snap-toggle')?.addEventListener('click', () => {
         const next = !(studio()?.isSnapEnabled?.() !== false);
@@ -823,7 +845,10 @@ function bindUi() {
     });
     ['ux-room-w', 'ux-room-d', 'ux-room-h'].forEach((id) => {
         const el = document.getElementById(id);
-        el?.addEventListener('change', applyRoomSizeFromInputs);
+        el?.addEventListener('change', () => {
+            applyRoomSizeFromInputs();
+            el.blur();
+        });
         el?.addEventListener('blur', applyRoomSizeFromInputs);
         el?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -1102,7 +1127,10 @@ function bindUi() {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('input', applyDim);
-        el.addEventListener('change', applyDim);
+        el.addEventListener('change', () => {
+            applyDim();
+            el.blur();
+        });
         el.addEventListener('blur', applyDim);
         el.addEventListener('keydown', (ev) => {
             if (ev.key === 'Enter') {
@@ -1138,6 +1166,15 @@ function bindUi() {
     document.getElementById('ux-beam-curved')?.addEventListener('change', (e) => {
         studio()?.setSelectedBeamOptions?.({ curved: e.target.checked });
     });
+    const commitElevation = (commit) => {
+        const input = document.getElementById('ux-elevation-cm');
+        if (!input) return;
+        studio()?.setSelectedElevationCm?.(input.value, { commit });
+    };
+    document.getElementById('ux-elevation-cm')?.addEventListener('change', () => {
+        commitElevation(true);
+        document.getElementById('ux-elevation-cm')?.blur();
+    });
     document.getElementById('ux-beam-bottom')?.addEventListener('change', (e) => {
         studio()?.setSelectedBeamOptions?.({ bottom: Number(e.target.value), flush: false });
     });
@@ -1161,6 +1198,10 @@ function bindUi() {
     document.getElementById('ux-qa-snap')?.addEventListener('click', () => studio()?.snapSelectedToWall?.());
     document.getElementById('ux-qa-dup')?.addEventListener('click', () => document.getElementById('selected-duplicate-btn')?.click());
     document.getElementById('ux-qa-del')?.addEventListener('click', () => studio()?.deleteStudioSelection?.());
+    document.getElementById('ux-qa-group')?.addEventListener('click', () => studio()?.groupSelected?.());
+    document.getElementById('ux-qa-ungroup')?.addEventListener('click', () => studio()?.ungroupSelected?.());
+    document.getElementById('ux-act-group')?.addEventListener('click', () => studio()?.groupSelected?.());
+    document.getElementById('ux-act-ungroup')?.addEventListener('click', () => studio()?.ungroupSelected?.());
 
     document.getElementById('ux-cam-bird')?.addEventListener('click', async () => {
         const viewer = await ensure3dOpen();
@@ -1219,8 +1260,8 @@ function bindUi() {
 
     window.addEventListener('lp-3d-select', (ev) => {
         const id = ev.detail?.id;
-        if (id) studio()?.selectCabinet?.(id);
-        else studio()?.deselectAll?.();
+        if (id) studio()?.selectCabinet?.(id, { additive: !!ev.detail?.additive });
+        else if (!ev.detail?.additive) studio()?.deselectAll?.();
         syncInspectorFromSelection();
     });
     window.addEventListener('lp-studio-ui', () => {

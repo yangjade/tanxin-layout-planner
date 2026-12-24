@@ -24,13 +24,14 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=26';
+} from './LP_core.js?v=29';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=26';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=26';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=26';
+    resolveFixtureMountBaseCm,
+} from './LP_3D_furniture.js?v=29';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=29';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=29';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +49,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=26';
+} from './LP_room_layout.js?v=29';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=26';
+} from './LP_quotation_budgetweb_export.js?v=29';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=26';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=26';
+} from './LP_glbLoader.js?v=29';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=29';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=26';
+} from './LP_cabinet_style.js?v=29';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +82,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=26';
+} from './LP_designpro.js?v=29';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=26';
+} from './LP_tanxin_quote.js?v=29';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -129,7 +130,9 @@ let rotateDrag = null;
 
 function notifyStudioUi() {
     window.dispatchEvent(new CustomEvent('lp-studio-ui'));
-    lp3dViewer?.setSelectedFixtureId?.(selectedCabId);
+    const ids = selectedCabIds.size ? [...selectedCabIds] : (selectedCabId ? [selectedCabId] : []);
+    if (lp3dViewer?.setSelectedFixtureIds) lp3dViewer.setSelectedFixtureIds(ids);
+    else lp3dViewer?.setSelectedFixtureId?.(selectedCabId);
 }
 
 function getCabinetHeightCm(cab) {
@@ -150,8 +153,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=26&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=26';
+        ? `./LP_3DViewer.js?v=29&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=29';
 }
 
 async function ensureLp3dViewer() {
@@ -584,6 +587,9 @@ async function loadLocalCatalog() {
                 width: parseFloat(item.width) || 0,
                 depth: parseFloat(item.depth) || 0,
                 height: parseFloat(item.height) || 0,
+                elevationCm: Number.isFinite(Number(item.elevationCm)) ? Number(item.elevationCm) : undefined,
+                sku: item.sku || '',
+                keywords: item.keywords || '',
                 unitPrice: parseFloat(item.unitPrice) || 0,
                 pricingType: item.pricingType || 'fixed',
                 adjustable: item.adjustable || 'both',
@@ -844,6 +850,8 @@ function planGlyphSvg(item) {
     }
     else if (/格柵|屏風/.test(hay)) body = `<rect x="1" y="1" width="${w - 2}" height="${d - 2}" fill="#efe6d6" stroke="#8a5a32"/>${Array.from({ length: Math.max(3, Math.floor(w / 10)) }, (_, i) => `<rect x="${4 + i * 8}" y="2" width="3" height="${d - 4}" fill="#c4a574"/>`).join('')}`;
     else if (/床/.test(hay) && !/床頭|床尾/.test(hay)) body = `<rect x="2" y="2" width="${w - 4}" height="${d - 4}" rx="4" fill="#f4efe6" stroke="#b08968" stroke-width="2"/><rect x="8" y="8" width="${Math.round(w * 0.28)}" height="${Math.round(d * 0.16)}" rx="2" fill="#fff"/>`;
+    else if (/E8891/.test(hay)) body = `<rect x="1.5" y="1.5" width="${w - 3}" height="${d - 3}" rx="2" fill="#1f2933" stroke="#111827" stroke-width="1.6"/><rect x="4" y="${d - 11}" width="${w - 8}" height="6" rx="1" fill="#0b1220"/><rect x="8" y="${d - 9}" width="16" height="2" rx="1" fill="#f59e0b"/><text x="${w / 2}" y="${d / 2}" text-anchor="middle" font-size="9" font-weight="700" fill="#f8fafc">E8891</text>`;
+    else if (/E3625A/.test(hay)) body = `<rect x="1.5" y="1.5" width="${w - 3}" height="${d - 3}" rx="2" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.6"/><rect x="4" y="${d - 11}" width="${w - 8}" height="6" rx="1" fill="#111827"/><rect x="${w / 2 - 8}" y="${d - 9}" width="16" height="2" rx="1" fill="#d1d5db"/><circle cx="${w - 8}" cy="8" r="1.6" fill="#22c55e"/><text x="${w / 2}" y="${d / 2}" text-anchor="middle" font-size="8" font-weight="700" fill="#111827">E3625A</text>`;
     else if (/冰箱|洗衣|烘衣|烤箱|微波|洗碗|除濕|掃地|冷氣|油煙/.test(hay)) body = `<rect x="2" y="2" width="${w - 4}" height="${d - 4}" rx="3" fill="#e5e7eb" stroke="#64748b" stroke-width="2"/><circle cx="${w / 2}" cy="${d / 2}" r="${Math.min(w, d) * 0.18}" fill="#94a3b8"/>`;
     else if (/馬桶|洗手|浴缸|淋浴/.test(hay)) body = `<rect x="2" y="2" width="${w - 4}" height="${d - 4}" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>`;
     return `<svg ${svgStyle} viewBox="0 0 ${w} ${d}">${body}</svg>`;
@@ -912,6 +920,7 @@ function renderComponentList() {
             el.draggable = true;
             el.dataset.json = JSON.stringify(item);
             el.dataset.name = item.name;
+            el.dataset.search = `${item.name} ${item.sku || ''} ${item.keywords || ''}`;
             el.dataset.drawer = catalogDrawerForItem(item);
             el.dataset.furnCat = furnitureCategoryForItem(item);
             el.dataset.cabCat = cabinetCategoryForItem(item);
@@ -1185,6 +1194,7 @@ function renderAllCabinets() {
 
     // 確保 placeholder 的可見性正確
     document.getElementById('canvas-placeholder').style.display = placedCabinets.length > 0 ? 'none' : 'block';
+    updateLayoutGroupFrame();
     dbgLog(`已渲染 ${placedCabinets.length} 個元件`);
 }
 
@@ -1994,6 +2004,144 @@ function getLayoutGroupMembers(cab) {
     return placedCabinets.filter((c) => c.layoutGroupId === cab.layoutGroupId);
 }
 
+function selectionIsSingleGroup() {
+    const selected = getSelectedCabinetObjects();
+    if (selected.length < 2) return false;
+    const gid = selected[0].layoutGroupId;
+    if (!gid) return false;
+    if (!selected.every((cab) => cab.layoutGroupId === gid)) return false;
+    return getLayoutGroupMembers(selected[0]).length === selected.length;
+}
+
+function updateLayoutGroupFrame() {
+    const world = document.getElementById('lp-world');
+    if (!world) return;
+    let frame = document.getElementById('lp-group-frame');
+    if (!selectionIsSingleGroup()) {
+        frame?.remove();
+        return;
+    }
+    const members = getSelectedCabinetObjects();
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    members.forEach((cab) => {
+        minX = Math.min(minX, cab.x);
+        minY = Math.min(minY, cab.y);
+        maxX = Math.max(maxX, cab.x + cab.currentW);
+        maxY = Math.max(maxY, cab.y + cab.currentH);
+    });
+    if (!frame) {
+        frame = document.createElement('div');
+        frame.id = 'lp-group-frame';
+        frame.innerHTML = '<span></span>';
+        world.appendChild(frame);
+    }
+    const pad = 8;
+    frame.style.left = `${minX - pad}px`;
+    frame.style.top = `${minY - pad}px`;
+    frame.style.width = `${Math.max(8, maxX - minX + pad * 2)}px`;
+    frame.style.height = `${Math.max(8, maxY - minY + pad * 2)}px`;
+    const badge = frame.querySelector('span');
+    if (badge) badge.textContent = `群組 (${members.length})`;
+}
+
+let marqueeState = null;
+let marqueeSuppressClick = false;
+
+function ensureMarqueeEl() {
+    let el = document.getElementById('lp-marquee');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'lp-marquee';
+    el.hidden = true;
+    document.getElementById('canvas-wrapper')?.appendChild(el);
+    return el;
+}
+
+function startMarquee(e) {
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper) return;
+    marqueeState = {
+        startX: e.clientX,
+        startY: e.clientY,
+        x: e.clientX,
+        y: e.clientY,
+        moved: false,
+    };
+    const el = ensureMarqueeEl();
+    el.hidden = true;
+}
+
+function updateMarquee(e) {
+    if (!marqueeState) return;
+    marqueeState.x = e.clientX;
+    marqueeState.y = e.clientY;
+    if (Math.hypot(marqueeState.x - marqueeState.startX, marqueeState.y - marqueeState.startY) > 4) {
+        marqueeState.moved = true;
+    }
+    if (!marqueeState.moved) return;
+    const wrapper = document.getElementById('canvas-wrapper');
+    const rect = wrapper.getBoundingClientRect();
+    const el = ensureMarqueeEl();
+    const left = Math.min(marqueeState.startX, marqueeState.x) - rect.left;
+    const top = Math.min(marqueeState.startY, marqueeState.y) - rect.top;
+    el.hidden = false;
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+    el.style.width = `${Math.abs(marqueeState.x - marqueeState.startX)}px`;
+    el.style.height = `${Math.abs(marqueeState.y - marqueeState.startY)}px`;
+}
+
+function finishMarquee() {
+    if (!marqueeState) return;
+    const state = marqueeState;
+    marqueeState = null;
+    const el = document.getElementById('lp-marquee');
+    if (el) el.hidden = true;
+    if (!state.moved) return;
+    marqueeSuppressClick = true;
+    const world = document.getElementById('lp-world');
+    const worldRect = world.getBoundingClientRect();
+    const size = getWorkspaceCanvasPx();
+    const toCanvas = (clientX, clientY) => ({
+        x: ((clientX - worldRect.left) / Math.max(worldRect.width, 1)) * size,
+        y: ((clientY - worldRect.top) / Math.max(worldRect.height, 1)) * size,
+    });
+    const a = toCanvas(state.startX, state.startY);
+    const b = toCanvas(state.x, state.y);
+    const minX = Math.min(a.x, b.x);
+    const maxX = Math.max(a.x, b.x);
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    const ids = placedCabinets
+        .filter((cab) => isLayerGroupVisible(cab.data?.group || '未分類'))
+        .filter((cab) => {
+            const cx = cab.x + cab.currentW / 2;
+            const cy = cab.y + cab.currentH / 2;
+            return cx >= minX && cx <= maxX && cy >= minY && cy <= maxY;
+        })
+        .map((cab) => cab.id);
+    if (!ids.length) {
+        deselectAll();
+        return;
+    }
+    setCabinetSelection(ids, ids[ids.length - 1]);
+    refreshSelectedCabinetPanel(selectedCabId);
+    notifyStudioUi();
+}
+
+function handleGroupShortcutKeydown(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (!shortcutMatches(e, 'KeyG', 'g')) return;
+    if (isEditableTextTarget(e.target) || isEditableTextTarget(document.activeElement)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.shiftKey) ungroupSelectedCabinets();
+    else groupSelectedCabinets();
+}
+
 function getSelectedCabinetObjects() {
     const ids = selectedCabIds.size ? [...selectedCabIds] : (selectedCabId ? [selectedCabId] : []);
     return ids
@@ -2045,10 +2193,12 @@ function toggleCabinetInSelection(id) {
     }
     selectedCabId = selectedCabIds.has(id) ? id : ([...selectedCabIds][0] || null);
     syncCabinetSelectionClasses();
+    updateLayoutGroupFrame();
     if (selectedCabId) {
         refreshSelectedCabinetPanel(selectedCabId);
     } else {
         document.getElementById('selected-info').style.display = 'none';
+        notifyStudioUi();
     }
 }
 
@@ -2080,7 +2230,7 @@ function cabPlanImage(cab) {
     const img = String(cab?.data?.img || '').trim();
     const name = String(cab?.data?.name || '');
     const finish = cab?.finish || cab?.data?.finish || '';
-    const preferGlyph = (/L型沙發|圓|盆栽|地毯|格柵|屏風|床|燈|鏡|掛畫|冷氣|油煙/.test(name) && !/床頭|床尾/.test(name))
+    const preferGlyph = (/L型沙發|圓|盆栽|地毯|格柵|屏風|床|燈|鏡|掛畫|冷氣|油煙|E8891|E3625A/.test(name) && !/床頭|床尾/.test(name))
         || isTanxinOpeningCatalogItem(cab?.data || { name });
     const tint = (svg) => (finish && String(svg || '').trim().startsWith('<svg') ? recolorPlanSvg(svg, finish) : svg);
     if (img && !preferGlyph) return tint(img);
@@ -2181,6 +2331,10 @@ function handleGlobalClick(e) {
     }
 
     // [修正] 增加對 annotation-layer 的檢查
+    if (marqueeSuppressClick) {
+        marqueeSuppressClick = false;
+        return;
+    }
     if (!e.target.closest('.placed-cabinet') && !e.target.closest('#annotation-layer') && !e.target.closest('.floating-window') && !e.target.closest('.modal') && !e.target.closest('#minimized-bar') && !e.target.closest('#canvas-header') && !e.target.closest('#ux-topbar') && !e.target.closest('#ux-quick-actions') && !e.target.closest('#ux-camera-bar') && !e.target.closest('#ux-more-menu') && !e.target.closest('#lp-3d-overlay') && !e.target.closest('#left-rail') && !e.target.closest('#right-rail') && !e.target.closest('#ux-status-bar') && !e.target.closest('#ux-icon-rail')) {
         deselectAll();
         deselectAllAnnotations(); // [新增]
@@ -2309,6 +2463,7 @@ function selectCabinet(id, options = {}) {
         setCabinetSelection([id], id);
     } else {
         toggleCabinetInSelection(id);
+        notifyStudioUi();
         return;
     }
 
@@ -2451,6 +2606,7 @@ function deselectAll() {
     selectedCabId = null;
     selectedCabIds = new Set();
     document.querySelectorAll('.placed-cabinet.selected').forEach(e => e.classList.remove('selected'));
+    updateLayoutGroupFrame();
     document.getElementById('selected-info').style.display = 'none';
     document.getElementById('selected-size-inputs').style.display = 'none';
     // [修改] 隱藏才數輸入框
@@ -2546,6 +2702,51 @@ function updateSelectedGroup() {
     applyLayerVisibilityRefresh();
 }
 
+function isEditableTextTarget(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA') return true;
+    if (tag !== 'INPUT') return false;
+    const type = String(el.getAttribute('type') || 'text').toLowerCase();
+    return ['text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type);
+}
+
+function shortcutMatches(e, code, letter) {
+    return e.code === code || String(e.key || '').toLowerCase() === letter;
+}
+
+function isUndoShortcut(e) {
+    return !!(e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcutMatches(e, 'KeyZ', 'z');
+}
+
+function isRedoShortcut(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
+    if (!e.shiftKey && shortcutMatches(e, 'KeyY', 'y')) return true;
+    return !!e.shiftKey && shortcutMatches(e, 'KeyZ', 'z');
+}
+
+function releaseTransientFocus() {
+    const el = document.activeElement;
+    if (!el || el === document.body) return;
+    if (el.tagName === 'BUTTON' || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.isContentEditable) {
+        el.blur();
+    }
+}
+
+function handleUndoRedoKeydown(e) {
+    if (!isUndoShortcut(e) && !isRedoShortcut(e)) return;
+    if (isEditableTextTarget(e.target) || isEditableTextTarget(document.activeElement)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (isUndoShortcut(e) && isDrawing && currentDrawingType === 'wall') {
+        undoLastWallSegment();
+        return;
+    }
+    if (isUndoShortcut(e)) undo();
+    else redo();
+}
+
 function handleKeyDown(e) {
     // [安全修正] 確保 e.key 存在，避免在某些特殊輸入狀態下 (如 IME) 導致 undefined 錯誤
     if (!e.key) return;
@@ -2568,8 +2769,9 @@ function handleKeyDown(e) {
         notifyStudioUi();
         return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && isDrawing && currentDrawingType === 'wall') {
+    if (isUndoShortcut(e) && isDrawing && currentDrawingType === 'wall') {
         e.preventDefault();
+        e.stopPropagation();
         undoLastWallSegment();
         return;
     }
@@ -2640,26 +2842,14 @@ function handleKeyDown(e) {
         return;
     }
 
-    // 復原／重做（與底部按鈕一致；表單欄位內不觸發，交給瀏覽器預設行為）
-    if (e.ctrlKey && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    // 復原／重做由 capture 監聽處理，這裡只擋住後續快捷鍵誤觸。
+    if (isUndoShortcut(e) || isRedoShortcut(e)) {
         e.preventDefault();
-        undo();
-        return;
-    }
-    if (e.ctrlKey && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-        e.preventDefault();
-        redo();
         return;
     }
 
-    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'g') {
+    if ((e.ctrlKey || e.metaKey) && shortcutMatches(e, 'KeyG', 'g')) {
         e.preventDefault();
-        ungroupSelectedCabinets();
-        return;
-    }
-    if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'g') {
-        e.preventDefault();
-        groupSelectedCabinets();
         return;
     }
 
@@ -2862,8 +3052,10 @@ function groupSelectedCabinets() {
     });
     setCabinetSelection(targets.map((c) => c.id), selectedCabId);
     refreshSelectedCabinetPanel(selectedCabId);
+    updateLayoutGroupFrame();
+    notifyStudioUi();
     saveState();
-    showGlobalNotification(`已群組 ${targets.length} 個元件`, 2000, 'success');
+    showGlobalNotification(`已建立群組（${targets.length} 個元件）`, 2000, 'success');
 }
 
 function ungroupSelectedCabinets() {
@@ -2879,9 +3071,11 @@ function ungroupSelectedCabinets() {
             delete cab.layoutGroupId;
         }
     });
-    refreshSelectedCabinetPanel(selectedCabId);
+    if (selectedCabId) refreshSelectedCabinetPanel(selectedCabId);
+    updateLayoutGroupFrame();
+    notifyStudioUi();
     saveState();
-    showGlobalNotification('已取消群組', 2000, 'success');
+    showGlobalNotification('已解散群組', 2000, 'success');
 }
 
 function getLayoutGroupPivot(cabs) {
@@ -2907,25 +3101,30 @@ function rotateCabinetsByDelta(cabs, deltaDeg) {
 
 // [您的要求] 新增：複製選取的元件
 function duplicateSelectedCab() {
-    if (!selectedCabId) return;
-    const sourceCab = placedCabinets.find(c => c.id === selectedCabId);
-    if (!sourceCab) return;
-
-    // 深度複製一個新元件
-    const newCab = JSON.parse(JSON.stringify(sourceCab));
-
-    // 給予新 ID 和新位置
-    newCab.id = `cab-${Date.now()}`;
-    newCab.x += 20;
-    newCab.y += 20;
-    delete newCab.layoutGroupId;
-
-    placedCabinets.push(newCab);
-    saveState();
+    const sources = getSelectedCabinetObjects();
+    if (!sources.length) return;
+    const groupMap = new Map();
+    const created = [];
+    sources.forEach((sourceCab, index) => {
+        const newCab = JSON.parse(JSON.stringify(sourceCab));
+        newCab.id = `cab-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 6)}`;
+        newCab.x += 20;
+        newCab.y += 20;
+        if (sourceCab.layoutGroupId) {
+            if (!groupMap.has(sourceCab.layoutGroupId)) groupMap.set(sourceCab.layoutGroupId, createLayoutGroupId());
+            newCab.layoutGroupId = groupMap.get(sourceCab.layoutGroupId);
+        } else {
+            delete newCab.layoutGroupId;
+        }
+        placedCabinets.push(newCab);
+        created.push(newCab);
+    });
     renderAllCabinets();
-
-    // 自動選取新複製的元件
-    selectCabinet(newCab.id);
+    setCabinetSelection(created.map((cab) => cab.id), created[0].id);
+    refreshSelectedCabinetPanel(created[0].id);
+    notifyStudioUi();
+    saveState();
+    showGlobalNotification(created.length > 1 ? `已複製 ${created.length} 個元件` : '已複製元件', 1400, 'success');
 }
 
 // [新增] 調整元件圖層順序
@@ -3271,6 +3470,7 @@ function handleGlobalMove(e) {
             }
         }
         updateWallDistanceGuides(currentDragCab);
+        updateLayoutGroupFrame();
     }
 
     // --------------------------
@@ -3465,6 +3665,7 @@ function endDrag() {
     currentDragAnnotationId = null;
 
     historyGesture.end();
+    releaseTransientFocus();
 
     const bgLayer = document.getElementById('bg-layer');
     if (bgLayer) bgLayer.style.cursor = isBgEditMode ? 'grab' : 'default';
@@ -6092,27 +6293,52 @@ function loadState(state) {
     deselectAll();
     deselectAllAreas();
     scheduleLp3dRebuild();
+    notifyStudioUi();
+}
+
+function flushHistoryGesture() {
+    if (!historyGesture.isActive()) return;
+    while (historyGesture.isActive()) historyGesture.end();
 }
 
 function undo() {
+    flushHistoryGesture();
     if (historyIndex > 0) {
         historyIndex--;
         loadState(history[historyIndex]);
         updateUndoRedoButtons();
+        showGlobalNotification('已復原上一步', 1200, 'info');
     }
 }
 
 function redo() {
+    flushHistoryGesture();
     if (historyIndex < history.length - 1) {
         historyIndex++;
         loadState(history[historyIndex]);
         updateUndoRedoButtons();
+        showGlobalNotification('已重做', 1200, 'info');
     }
 }
 
 function updateUndoRedoButtons() {
-    document.getElementById('undo-btn').disabled = historyIndex <= 0;
-    document.getElementById('redo-btn').disabled = historyIndex >= history.length - 1;
+    const canUndo = historyIndex > 0;
+    const canRedo = historyIndex < history.length - 1;
+    for (const id of ['undo-btn', 'ux-undo-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !canUndo;
+    }
+    for (const id of ['redo-btn', 'ux-redo-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !canRedo;
+    }
+}
+
+function rebaseHistory() {
+    historyGesture.reset();
+    history = [];
+    historyIndex = -1;
+    commitSaveState();
 }
 
 // [新增] 說明 Modal 控制
@@ -6750,6 +6976,8 @@ function bindEventListeners() {
     // 全域事件（含視窗外放開，避免 undo 手勢卡住）
     bindGlobalPointerEndForDrag();
     document.addEventListener('mousemove', handleGlobalMove);
+    window.addEventListener('keydown', handleUndoRedoKeydown, true);
+    window.addEventListener('keydown', handleGroupShortcutKeydown, true);
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('keyup', (e) => {
         if (e.code === 'Space') {
@@ -6908,7 +7136,7 @@ function bindEventListeners() {
     if (ungroupBtn) ungroupBtn.addEventListener('click', () => ungroupSelectedCabinets());
     // [您的要求] 綁定新的複製按鈕事件
     document.getElementById('selected-duplicate-btn').addEventListener('click', () => duplicateSelectedCab());
-    document.getElementById('selected-delete-btn').addEventListener('click', () => deleteCabById(selectedCabId));
+    document.getElementById('selected-delete-btn').addEventListener('click', () => deleteSelectedCabinets());
 
     // [新增] 綁定圖層移動按鈕事件
     document.getElementById('selected-layer-up-btn').addEventListener('click', () => moveSelectedCabLayer('up'));
@@ -7328,7 +7556,7 @@ function loadLayoutFromData(layoutData, options = {}) {
     renderAllAnnotations(); // [新增]
     renderLayerVisibilityPanel();
     updateBgTransform();
-    saveState();
+    rebaseHistory();
     updateQuotation();
     deselectAll();
     deselectAllAreas();
@@ -8117,9 +8345,13 @@ function bindStudioCanvasNavigation() {
             || !!e.target.closest('#bg-layer')
             || !!e.target.closest('#grid-layer');
         if (catalogPointerDrag) return;
-        if (e.button === 1 || (e.button === 2 && !isDrawing) || (e.button === 0 && (spacePanHeld || (panSurface && !onCabinet && !onHandle)))) {
+        if (e.button === 1 || (e.button === 2 && !isDrawing) || (e.button === 0 && spacePanHeld)) {
             if (e.button === 2) e.preventDefault();
             startPan(e);
+            return;
+        }
+        if (e.button === 0 && panSurface && !onCabinet && !onHandle && !spacePanHeld) {
+            startMarquee(e);
         }
     });
     wrapper.addEventListener('dblclick', (e) => {
@@ -8134,6 +8366,7 @@ function bindStudioCanvasNavigation() {
         fitViewToLayout();
     });
     window.addEventListener('mousemove', (e) => {
+        if (marqueeState) updateMarquee(e);
         if (!studioPanState) return;
         const dx = e.clientX - studioPanState.x;
         const dy = e.clientY - studioPanState.y;
@@ -8143,6 +8376,7 @@ function bindStudioCanvasNavigation() {
         applyViewCamera();
     });
     window.addEventListener('mouseup', () => {
+        if (marqueeState) finishMarquee();
         studioPanState = null;
         document.body.classList.remove('ux-panning');
     });
@@ -8167,6 +8401,8 @@ function bindStudioCanvasNavigation() {
     });
 }
 
+let move3dGroup = null;
+
 function bindStudio3dMove() {
     window.addEventListener('lp-3d-move', (ev) => {
         const { id, x, y, phase } = ev.detail || {};
@@ -8174,31 +8410,48 @@ function bindStudio3dMove() {
         if (!cab) return;
         if (phase === 'start') {
             historyGesture.begin();
-            selectCabinet(id);
+            if (!selectedCabIds.has(id)) selectCabinet(id);
+            const members = getSelectedCabinetObjects();
+            const list = members.some((item) => item.id === id) ? members : getLayoutGroupMembers(cab);
+            move3dGroup = list.map((item) => ({ cab: item, startX: item.x, startY: item.y }));
             return;
         }
         if (phase === 'end') {
+            move3dGroup = null;
             saveState();
             historyGesture.end();
             scheduleLp3dRebuild();
             return;
         }
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-        cab.x = x;
-        cab.y = y;
-        if (studioSnapEnabled) {
+        const units = move3dGroup || [{ cab, startX: cab.x, startY: cab.y }];
+        const origin = units.find((unit) => unit.cab.id === id) || units[0];
+        let nextX = x;
+        let nextY = y;
+        if (studioSnapEnabled && units.length === 1) {
+            cab.x = x;
+            cab.y = y;
             const bounds = axisAlignedBoundsFromPoints(getVertices(cab));
             const snap = computeWallSnapDelta(bounds, collectWallSnapEdges(drawnAreas), 18);
-            cab.x += snap.dx;
-            cab.y += snap.dy;
+            nextX += snap.dx;
+            nextY += snap.dy;
+            cab.x = nextX;
+            cab.y = nextY;
             if (checkCollision(cab, cab.id)) {
-                cab.x -= snap.dx;
-                cab.y -= snap.dy;
+                nextX -= snap.dx;
+                nextY -= snap.dy;
             }
         }
-        const el = document.getElementById(cab.id);
-        if (el) updateCabStyle(el, cab);
-        lp3dViewer?.setFixtureCanvasPose?.(cab.id, cab.x, cab.y);
+        const dx = nextX - origin.startX;
+        const dy = nextY - origin.startY;
+        units.forEach((unit) => {
+            unit.cab.x = unit.startX + dx;
+            unit.cab.y = unit.startY + dy;
+            const el = document.getElementById(unit.cab.id);
+            if (el) updateCabStyle(el, unit.cab);
+            lp3dViewer?.setFixtureCanvasPose?.(unit.cab.id, unit.cab.x, unit.cab.y);
+        });
+        updateLayoutGroupFrame();
     });
 }
 
@@ -8314,11 +8567,17 @@ window.onload = () => {
         },
         close3d: () => closeLayoutPlanner3D(),
         loadDemoLayout: () => loadStudioDemoLayout({ notify: true }),
-        selectCabinet: (id) => {
+        selectCabinet: (id, options = {}) => {
             if (!id) return;
+            if (options.additive) {
+                selectCabinet(id, { additive: true });
+                return;
+            }
             setCabinetSelection([id], id);
             selectCabinet(id);
         },
+        groupSelected: () => groupSelectedCabinets(),
+        ungroupSelected: () => ungroupSelectedCabinets(),
         deselectAll: () => deselectAll(),
         getLayoutSnapshot: () => ({
             drawnAreas: drawnAreas.map((area) => ({
@@ -8331,6 +8590,9 @@ window.onload = () => {
         }),
         getUiState: () => ({
             selectedId: selectedCabId,
+            selectedIds: [...selectedCabIds],
+            selectionCount: selectedCabIds.size || (selectedCabId ? 1 : 0),
+            selectionGrouped: selectionIsSingleGroup(),
             selectedAreaId,
             drawing: isDrawing ? currentDrawingType : null,
             pendingOpening: pendingOpeningKind,
@@ -8495,6 +8757,24 @@ window.onload = () => {
             h: getCabinetHeightCm(cab),
             curvedSoffit: !!(cab.curvedSoffit || cab.data?.curvedSoffit),
         })),
+        getSelectedElevationCm: () => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            if (!cab) return 0;
+            if (Number.isFinite(Number(cab.data?.elevationCm))) return Math.max(0, Number(cab.data.elevationCm));
+            const height = getCabinetHeightCm(cab);
+            const category = resolveFixtureDisplayCategory(cab, 'cabinet');
+            return resolveFixtureMountBaseCm(category, cab, height, roomHeightCm);
+        },
+        setSelectedElevationCm: (value, options = {}) => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            if (!cab) return false;
+            const next = Math.max(0, Math.round(Number(value) || 0));
+            cab.data = { ...cab.data, elevationCm: next };
+            scheduleLp3dRebuild();
+            notifyStudioUi();
+            if (options.commit !== false) saveState();
+            return true;
+        },
         setSelectedBeamOptions: ({ flush, drop, curved, bottom } = {}) => {
             const cab = placedCabinets.find((c) => c.id === selectedCabId);
             if (!cab || !isCeilingBeamCab(cab)) return;
@@ -8597,6 +8877,7 @@ window.onload = () => {
     
     maybeInitLayoutPlannerUrlPreview();
     Promise.resolve(maybeLoadStudioDemoOnFirstOpen()).finally(() => {
+        rebaseHistory();
         studioLayoutReady = true;
         requestAnimationFrame(() => {
             fitViewToLayout();
