@@ -118,19 +118,19 @@ function paintWood(ctx, size, base, grain, seed) {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, size, size);
     for (let y = 0; y < size; y += 1) {
-        const wave = Math.sin((y + seed) * 0.085) * 10 + Math.sin((y + seed) * 0.021) * 18;
+        const wave = Math.sin((y + seed) * 0.11) * 8 + Math.sin((y + seed) * 0.027) * 16;
         const shade = 0.82 + hashNoise(y, seed, 3) * 0.22;
         ctx.strokeStyle = grain;
-        ctx.globalAlpha = 0.18 + hashNoise(y, 2, seed) * 0.2;
+        ctx.globalAlpha = 0.12 + hashNoise(y, 2, seed) * 0.16;
         ctx.beginPath();
         ctx.moveTo(0, y);
-        for (let x = 0; x <= size; x += 8) {
-            ctx.lineTo(x, y + Math.sin((x + wave) * 0.04) * 1.6);
+        for (let x = 0; x <= size; x += 6) {
+            ctx.lineTo(x, y + Math.sin((x + wave) * 0.055) * 1.15);
         }
         ctx.stroke();
         ctx.globalAlpha = 1;
-        if (y % 17 === 0) {
-            ctx.fillStyle = `rgba(90, 55, 28, ${0.04 + (1 - shade) * 0.08})`;
+        if (y % 9 === 0) {
+            ctx.fillStyle = `rgba(90, 55, 28, ${0.03 + (1 - shade) * 0.06})`;
             ctx.fillRect(0, y, size, 1);
         }
     }
@@ -142,6 +142,77 @@ function paintWood(ctx, size, base, grain, seed) {
         ctx.ellipse(kx, ky, 3 + hashNoise(i, 1, seed) * 5, 1.4, 0.4, 0, Math.PI * 2);
         ctx.fill();
     }
+}
+
+function paintMatteBoard(ctx, size, base, seed) {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, size, size);
+    const img = ctx.getImageData(0, 0, size, size);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        const n = (hashNoise(i, i * 0.07, seed) - 0.5) * 10;
+        d[i] = Math.max(0, Math.min(255, d[i] + n));
+        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n * 0.8));
+    }
+    ctx.putImageData(img, 0, 0);
+    ctx.globalAlpha = 0.05;
+    for (let y = 0; y < size; y += 3) {
+        ctx.fillStyle = y % 6 === 0 ? '#ffffff' : '#000000';
+        ctx.fillRect(0, y, size, 1);
+    }
+    ctx.globalAlpha = 1;
+}
+
+const ART_PAINT = {
+    artMilkTea: { base: '#d9c3a4', mid: '#c4a888', dark: '#a88868', light: '#efe0cc' },
+    artConcrete: { base: '#c5c2bb', mid: '#a8a59e', dark: '#8d8a84', light: '#ddd9d2' },
+    artMicro: { base: '#efe8dc', mid: '#ddd4c6', dark: '#c8bba8', light: '#f7f3ec' },
+    artSage: { base: '#c5cfc4', mid: '#aeb9ad', dark: '#8f9c90', light: '#e4ebe3' },
+    artMist: { base: '#c5ced4', mid: '#aeb8c0', dark: '#8e9aa3', light: '#e4ebef' },
+};
+
+function paintArtCoat(ctx, size, palette) {
+    ctx.fillStyle = palette.base;
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 46; i += 1) {
+        const x = hashNoise(i, 2, 4) * size;
+        const y = hashNoise(i, 5, 8) * size;
+        const rx = 28 + hashNoise(i, 1, 3) * 70;
+        const ry = 16 + hashNoise(i, 7, 2) * 42;
+        ctx.fillStyle = i % 2 === 0 ? palette.mid : palette.light;
+        ctx.globalAlpha = 0.28 + hashNoise(i, 3, 6) * 0.22;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, hashNoise(i, 4, 1) * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 70; i += 1) {
+        const x0 = hashNoise(i, 8, 2) * size;
+        const y0 = hashNoise(i, 9, 5) * size;
+        ctx.strokeStyle = i % 3 === 0 ? palette.dark : palette.light;
+        ctx.globalAlpha = 0.22 + hashNoise(i, 2, 9) * 0.2;
+        ctx.lineWidth = 1.2 + hashNoise(i, 6, 1) * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(
+            x0 + 18 + hashNoise(i, 1, 7) * 36,
+            y0 + (hashNoise(i, 3, 4) - 0.5) * 22,
+            x0 + 40 + hashNoise(i, 5, 2) * 50,
+            y0 + (hashNoise(i, 8, 6) - 0.5) * 16,
+        );
+        ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const img = ctx.getImageData(0, 0, size, size);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        const n = (hashNoise(i, i * 0.11, 12) - 0.5) * 12;
+        d[i] = Math.max(0, Math.min(255, d[i] + n));
+        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    }
+    ctx.putImageData(img, 0, 0);
 }
 
 function paintPlaster(ctx, size, base) {
@@ -361,6 +432,13 @@ export function getProceduralPbrMaps(THREE, kind, opts = {}) {
     const ctx = canvas.getContext('2d');
     if (kind === 'wood') paintWood(ctx, size, '#c4a574', '#8a5a32', 2);
     else if (kind === 'woodLight') paintWood(ctx, size, '#e8d3b0', '#b08958', 7);
+    else if (kind === 'whiteOak') paintWood(ctx, size, '#e6d3b4', '#c4a57a', 11);
+    else if (kind === 'matteWhite') paintMatteBoard(ctx, size, '#f4f0e8', 3);
+    else if (kind === 'matteGray') paintMatteBoard(ctx, size, '#c5c2bb', 5);
+    else if (kind === 'matteMilk') paintMatteBoard(ctx, size, '#e4d3c0', 7);
+    else if (kind === 'matteSage') paintMatteBoard(ctx, size, '#c5cfc4', 9);
+    else if (kind === 'matteCharcoal') paintMatteBoard(ctx, size, '#5c6166', 13);
+    else if (ART_PAINT[kind]) paintArtCoat(ctx, size, ART_PAINT[kind]);
     else if (kind === 'oakPlank') paintOakPlanks(ctx, size);
     else if (kind === 'herringbone') paintHerringbone(ctx, size, false);
     else if (kind === 'walnutHerringbone') paintHerringbone(ctx, size, true);
@@ -372,15 +450,19 @@ export function getProceduralPbrMaps(THREE, kind, opts = {}) {
     else if (kind === 'travertine') paintTravertine(ctx, size);
     else paintTile(ctx, size, '#a8a29e', '#e7e5e4');
 
+    const art = !!ART_PAINT[kind];
+    const matte = kind.startsWith('matte');
     const rough = kind === 'fabric' ? 0.9
         : kind === 'tile' ? 0.34
             : kind === 'marble' || kind === 'travertine' ? 0.28
                 : kind === 'metal' ? 0.3
-                    : 0.5;
+                    : art ? 0.78
+                        : matte ? 0.66
+                            : 0.5;
     const maps = mapsFromAlbedoCanvas(THREE, canvas, repeatX, repeatY, {
         roughness: rough,
-        normalStrength: kind === 'tile' ? 3.4 : kind === 'fabric' ? 1.8 : 2.6,
-        roughnessContrast: kind === 'tile' ? 0.42 : 0.26,
+        normalStrength: kind === 'tile' ? 3.4 : kind === 'fabric' ? 1.8 : art ? 3.1 : matte ? 1.4 : 2.6,
+        roughnessContrast: kind === 'tile' ? 0.42 : art ? 0.34 : 0.26,
     });
     textureCache.set(key, maps);
     return maps;
@@ -427,17 +509,64 @@ function pbrFromKind(THREE, kind, repeatX, repeatY, extra = {}) {
 
 export function makeWoodMaterial(THREE, light = false, finish = 'oak') {
     if (finish === 'white') {
-        return makePbrMaterial(THREE, { color: 0xf4f1ea, roughness: 0.48, metalness: 0.02 });
+        return pbrFromKind(THREE, 'matteWhite', 1.6, 1.6, {
+            color: 0xf7f3ec, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.42, normalScale: 0.28,
+        });
     }
     if (finish === 'gray') {
-        return makePbrMaterial(THREE, { color: 0xb8bec6, roughness: 0.52, metalness: 0.04 });
+        return pbrFromKind(THREE, 'matteGray', 1.6, 1.6, {
+            color: 0xd5d1c9, roughness: 0.64, metalness: 0.03, envMapIntensity: 0.4, normalScale: 0.3,
+        });
+    }
+    if (finish === 'milkTea') {
+        return pbrFromKind(THREE, 'matteMilk', 1.5, 1.5, {
+            color: 0xf0e2d2, roughness: 0.6, metalness: 0.02, envMapIntensity: 0.4, normalScale: 0.26,
+        });
+    }
+    if (finish === 'morandi') {
+        return pbrFromKind(THREE, 'matteSage', 1.5, 1.5, {
+            color: 0xdce4db, roughness: 0.63, metalness: 0.02, envMapIntensity: 0.38, normalScale: 0.26,
+        });
+    }
+    if (finish === 'charcoal') {
+        return pbrFromKind(THREE, 'matteCharcoal', 1.5, 1.5, {
+            color: 0x8d9298, roughness: 0.58, metalness: 0.04, envMapIntensity: 0.36, normalScale: 0.24,
+        });
+    }
+    if (finish === 'whiteOak') {
+        return pbrFromKind(THREE, 'whiteOak', light ? 2.6 : 2.2, light ? 2.6 : 2.2, {
+            color: light ? 0xf3e6d2 : 0xf7f1e6,
+            roughness: light ? 0.48 : 0.54,
+            metalness: 0.03,
+            envMapIntensity: 0.72,
+            normalScale: 0.38,
+        });
     }
     const walnut = finish === 'walnut';
-    return pbrFromKind(THREE, light && !walnut ? 'woodLight' : 'wood', 1.6, 1.6, {
-        color: walnut ? 0x8a5a32 : (light ? 0xf0e0c4 : 0xffffff),
-        roughness: walnut ? 0.5 : 0.58,
+    return pbrFromKind(THREE, light && !walnut ? 'woodLight' : 'wood', light ? 2.6 : 2.3, light ? 2.6 : 2.3, {
+        color: walnut ? 0x7a4e2c : (light ? 0xefe0c6 : 0xf4f0ea),
+        roughness: walnut ? 0.46 : (light ? 0.48 : 0.54),
         metalness: 0.03,
-        envMapIntensity: 0.7,
+        envMapIntensity: 0.78,
+        normalScale: 0.46,
+    });
+}
+
+export function makeArtPaintMaterial(THREE, finish = 'artMilkTea') {
+    const kind = ART_PAINT[finish] ? finish : 'artMilkTea';
+    const tint = {
+        artMilkTea: 0xf3e6d4,
+        artConcrete: 0xe7e4de,
+        artMicro: 0xf7f3ec,
+        artSage: 0xe7eee6,
+        artMist: 0xe7eef2,
+    }[kind];
+    return pbrFromKind(THREE, kind, 1.8, 1.8, {
+        color: tint,
+        roughness: 0.82,
+        metalness: 0.0,
+        envMapIntensity: 0.32,
+        normalScale: 0.62,
     });
 }
 

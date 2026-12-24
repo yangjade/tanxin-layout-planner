@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { clampPointToWalkRings } from './LP_3D_scene.js?v=30';
+import { clampPointToWalkRings } from './LP_3D_scene.js?v=31';
 import {
     moveWithWalkCollision,
     resolveWalkBodyRadiusCm,
     WALK_BODY_RADIUS_CM,
-} from './LP_3D_walk_collision.js?v=30';
+} from './LP_3D_walk_collision.js?v=31';
 
 const MOVE_SPEED_CM_S = 220;
 const LOOK_SENS = 0.0022;

@@ -6,8 +6,8 @@ import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
     resolveFixtureMountBaseCm,
-} from './LP_3D_furniture.js?v=30';
-import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=30';
+} from './LP_3D_furniture.js?v=31';
+import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=31';
 
 export const LP_3D_DEFAULTS = {
     WALL_HEIGHT_CM: 280,
@@ -465,6 +465,9 @@ export function buildLayout3DDescriptor(layout, options = {}) {
             counterFinish: layout.counterFinish || 'stone',
             cabinetStyle: resolveCabinetStyle(cab),
             cabinetLed: resolveCabinetLed(cab),
+            railColor: cab.railColor || cab.data?.railColor || 'white',
+            featureStyle: cab.featureStyle || cab.data?.featureStyle || '',
+            artPaint: cab.artPaint || cab.data?.artPaint || 'artMilkTea',
             glbUrl: cab.glbUrl || cab.data?.glbUrl || '',
             glbData: cab.glbData || cab.data?.glbData || '',
             colladaData: cab.colladaData || cab.data?.colladaData || '',

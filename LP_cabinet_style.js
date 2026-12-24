@@ -3,9 +3,10 @@
  */
 
 export const CABINET_STYLE_OPTIONS = [
-    { id: 'push', label: '平板無把手（拍拍手）' },
-    { id: 'black', label: '霧黑長把手' },
-    { id: 'champagne', label: '香檳金拉手' },
+    { id: 'push', label: '無把手拉溝' },
+    { id: 'black', label: '霧黑長把' },
+    { id: 'champagne', label: '香檳金長把' },
+    { id: 'steel', label: '拉絲不鏽鋼長把' },
     { id: 'glass', label: '鋁框茶玻門' },
     { id: 'slat', label: '木格柵門' },
 ];
@@ -19,7 +20,7 @@ export function isSystemCabinetName(name, group = '') {
 
 export function defaultCabinetStyle(name) {
     const n = String(name || '');
-    if (/玻璃展示/.test(n)) return 'glass';
+    if (/玻璃展示|餐邊/.test(n)) return 'glass';
     if (/格柵/.test(n)) return 'slat';
     return 'champagne';
 }
