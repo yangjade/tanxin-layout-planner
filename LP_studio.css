@@ -963,6 +963,12 @@ body.lp-studio #selected-info {
 
 #ux-act-delete { background: #fee2e2 !important; color: #b91c1c; }
 
+#ux-act-group.ux-ready,
+#ux-act-ungroup.ux-ready {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
 #ux-camera-bar {
     position: fixed;
     left: 50%;

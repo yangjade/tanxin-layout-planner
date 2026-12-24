@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=29';
-import { openPhotorealStudio } from './LP_photoreal.js?v=29';
+} from './LP_studio_ui.js?v=30';
+import { openPhotorealStudio } from './LP_photoreal.js?v=30';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=29';
-import { isCurvedWallName } from './LP_curved_walls.js?v=29';
+} from './LP_designpro.js?v=30';
+import { isCurvedWallName } from './LP_curved_walls.js?v=30';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -513,9 +513,18 @@ function syncInspectorFromSelection() {
             else if (selectionCount > 1) nameEl.textContent = `已選取 ${selectionCount} 個元件`;
             else nameEl.textContent = sanitizeFixtureDisplayName(cab.data?.name) || '已選物件';
         }
-        const showGroup = selectionCount >= 2 && !state.selectionGrouped;
-        document.getElementById('ux-act-group')?.toggleAttribute('hidden', !showGroup);
-        document.getElementById('ux-act-ungroup')?.toggleAttribute('hidden', !state.selectionGrouped);
+        const groupRow = document.getElementById('ux-group-actions');
+        if (groupRow) groupRow.hidden = false;
+        const groupBtn = document.getElementById('ux-act-group');
+        const ungroupBtn = document.getElementById('ux-act-ungroup');
+        if (groupBtn) {
+            groupBtn.hidden = false;
+            groupBtn.classList.toggle('ux-ready', selectionCount >= 2 && !state.selectionGrouped);
+        }
+        if (ungroupBtn) {
+            ungroupBtn.hidden = false;
+            ungroupBtn.classList.toggle('ux-ready', !!state.selectionGrouped);
+        }
         const beam = /天花板大樑|天花板樑/.test(String(cab.data?.name || ''));
         const wLabel = document.getElementById('ux-dim-w-label');
         const dLabel = document.getElementById('ux-dim-d-label');
@@ -576,6 +585,8 @@ function syncInspectorFromSelection() {
         document.getElementById('ux-act-replace')?.removeAttribute('hidden');
     } else {
         furnitureOnly.forEach((el) => { el.hidden = true; el.style.display = 'none'; });
+        const groupRowArea = document.getElementById('ux-group-actions');
+        if (groupRowArea) groupRowArea.hidden = true;
         const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
         if (curvedFinishes) curvedFinishes.hidden = true;
         const beamOptsArea = document.getElementById('ux-beam-options');
