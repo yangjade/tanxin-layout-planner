@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=26';
+} from './LP_core.js?v=27';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=26';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=26';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=26';
+} from './LP_3D_furniture.js?v=27';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=27';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=27';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +48,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=26';
+} from './LP_room_layout.js?v=27';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=26';
+} from './LP_quotation_budgetweb_export.js?v=27';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=26';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=26';
+} from './LP_glbLoader.js?v=27';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=27';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=26';
+} from './LP_cabinet_style.js?v=27';
 import {
     lightingPresetById,
     seedComboById,
@@ -81,13 +81,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=26';
+} from './LP_designpro.js?v=27';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=26';
+} from './LP_tanxin_quote.js?v=27';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -150,8 +150,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=26&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=26';
+        ? `./LP_3DViewer.js?v=27&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=27';
 }
 
 async function ensureLp3dViewer() {
@@ -2546,6 +2546,51 @@ function updateSelectedGroup() {
     applyLayerVisibilityRefresh();
 }
 
+function isEditableTextTarget(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA') return true;
+    if (tag !== 'INPUT') return false;
+    const type = String(el.getAttribute('type') || 'text').toLowerCase();
+    return ['text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type);
+}
+
+function shortcutMatches(e, code, letter) {
+    return e.code === code || String(e.key || '').toLowerCase() === letter;
+}
+
+function isUndoShortcut(e) {
+    return !!(e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcutMatches(e, 'KeyZ', 'z');
+}
+
+function isRedoShortcut(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return false;
+    if (!e.shiftKey && shortcutMatches(e, 'KeyY', 'y')) return true;
+    return !!e.shiftKey && shortcutMatches(e, 'KeyZ', 'z');
+}
+
+function releaseTransientFocus() {
+    const el = document.activeElement;
+    if (!el || el === document.body) return;
+    if (el.tagName === 'BUTTON' || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.isContentEditable) {
+        el.blur();
+    }
+}
+
+function handleUndoRedoKeydown(e) {
+    if (!isUndoShortcut(e) && !isRedoShortcut(e)) return;
+    if (isEditableTextTarget(e.target) || isEditableTextTarget(document.activeElement)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (isUndoShortcut(e) && isDrawing && currentDrawingType === 'wall') {
+        undoLastWallSegment();
+        return;
+    }
+    if (isUndoShortcut(e)) undo();
+    else redo();
+}
+
 function handleKeyDown(e) {
     // [安全修正] 確保 e.key 存在，避免在某些特殊輸入狀態下 (如 IME) 導致 undefined 錯誤
     if (!e.key) return;
@@ -2568,8 +2613,9 @@ function handleKeyDown(e) {
         notifyStudioUi();
         return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && isDrawing && currentDrawingType === 'wall') {
+    if (isUndoShortcut(e) && isDrawing && currentDrawingType === 'wall') {
         e.preventDefault();
+        e.stopPropagation();
         undoLastWallSegment();
         return;
     }
@@ -2640,15 +2686,9 @@ function handleKeyDown(e) {
         return;
     }
 
-    // 復原／重做（與底部按鈕一致；表單欄位內不觸發，交給瀏覽器預設行為）
-    if (e.ctrlKey && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    // 復原／重做由 capture 監聽處理，這裡只擋住後續快捷鍵誤觸。
+    if (isUndoShortcut(e) || isRedoShortcut(e)) {
         e.preventDefault();
-        undo();
-        return;
-    }
-    if (e.ctrlKey && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-        e.preventDefault();
-        redo();
         return;
     }
 
@@ -3465,6 +3505,7 @@ function endDrag() {
     currentDragAnnotationId = null;
 
     historyGesture.end();
+    releaseTransientFocus();
 
     const bgLayer = document.getElementById('bg-layer');
     if (bgLayer) bgLayer.style.cursor = isBgEditMode ? 'grab' : 'default';
@@ -6092,27 +6133,52 @@ function loadState(state) {
     deselectAll();
     deselectAllAreas();
     scheduleLp3dRebuild();
+    notifyStudioUi();
+}
+
+function flushHistoryGesture() {
+    if (!historyGesture.isActive()) return;
+    while (historyGesture.isActive()) historyGesture.end();
 }
 
 function undo() {
+    flushHistoryGesture();
     if (historyIndex > 0) {
         historyIndex--;
         loadState(history[historyIndex]);
         updateUndoRedoButtons();
+        showGlobalNotification('已復原上一步', 1200, 'info');
     }
 }
 
 function redo() {
+    flushHistoryGesture();
     if (historyIndex < history.length - 1) {
         historyIndex++;
         loadState(history[historyIndex]);
         updateUndoRedoButtons();
+        showGlobalNotification('已重做', 1200, 'info');
     }
 }
 
 function updateUndoRedoButtons() {
-    document.getElementById('undo-btn').disabled = historyIndex <= 0;
-    document.getElementById('redo-btn').disabled = historyIndex >= history.length - 1;
+    const canUndo = historyIndex > 0;
+    const canRedo = historyIndex < history.length - 1;
+    for (const id of ['undo-btn', 'ux-undo-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !canUndo;
+    }
+    for (const id of ['redo-btn', 'ux-redo-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !canRedo;
+    }
+}
+
+function rebaseHistory() {
+    historyGesture.reset();
+    history = [];
+    historyIndex = -1;
+    commitSaveState();
 }
 
 // [新增] 說明 Modal 控制
@@ -6750,6 +6816,7 @@ function bindEventListeners() {
     // 全域事件（含視窗外放開，避免 undo 手勢卡住）
     bindGlobalPointerEndForDrag();
     document.addEventListener('mousemove', handleGlobalMove);
+    window.addEventListener('keydown', handleUndoRedoKeydown, true);
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('keyup', (e) => {
         if (e.code === 'Space') {
@@ -7328,7 +7395,7 @@ function loadLayoutFromData(layoutData, options = {}) {
     renderAllAnnotations(); // [新增]
     renderLayerVisibilityPanel();
     updateBgTransform();
-    saveState();
+    rebaseHistory();
     updateQuotation();
     deselectAll();
     deselectAllAreas();
@@ -8597,6 +8664,7 @@ window.onload = () => {
     
     maybeInitLayoutPlannerUrlPreview();
     Promise.resolve(maybeLoadStudioDemoOnFirstOpen()).finally(() => {
+        rebaseHistory();
         studioLayoutReady = true;
         requestAnimationFrame(() => {
             fitViewToLayout();
