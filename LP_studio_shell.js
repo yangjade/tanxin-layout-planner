@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=24';
-import { openPhotorealStudio } from './LP_photoreal.js?v=24';
+} from './LP_studio_ui.js?v=25';
+import { openPhotorealStudio } from './LP_photoreal.js?v=25';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=24';
-import { isCurvedWallName } from './LP_curved_walls.js?v=24';
+} from './LP_designpro.js?v=25';
+import { isCurvedWallName } from './LP_curved_walls.js?v=25';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -151,6 +151,7 @@ async function setView(mode) {
         document.body.classList.remove('lp-split-mode');
         api.getViewer()?.setViewMode?.('orbit');
         api.getViewer()?.restoreOrbitInteraction?.();
+        api.getViewer()?.markOrbitZoomBaseline?.();
     } else if (mode === 'split') {
         await api.open3d();
         document.body.classList.add('lp-split-mode');
@@ -303,7 +304,14 @@ function refreshStatusBar() {
     const snapEl = document.getElementById('ux-status-snap');
     if (snapEl) snapEl.textContent = state.snapEnabled === false ? '吸附關' : '吸附開';
     const zoomEl = document.getElementById('ux-status-zoom');
-    if (zoomEl && state.viewScale) zoomEl.textContent = `${Math.round(state.viewScale * 100)}%`;
+    if (zoomEl) {
+        if (currentView() === '3d') {
+            const pct = api?.getViewer?.()?.getOrbitZoomPercent?.();
+            zoomEl.textContent = `${Number.isFinite(pct) ? pct : 100}%`;
+        } else if (state.viewScale) {
+            zoomEl.textContent = `${Math.round(state.viewScale * 100)}%`;
+        }
+    }
     const badge = document.getElementById('ux-quote-badge');
     if (badge && Number.isFinite(state.quoteCount)) badge.textContent = String(state.quoteCount);
     const snapBtn = document.getElementById('ux-snap-toggle');
@@ -644,7 +652,40 @@ function bindUi() {
         const viewer = await ensure3dOpen();
         await viewer?.saveCurrentViewPng?.();
     });
-    document.getElementById('ux-fit-btn')?.addEventListener('click', () => studio()?.fitView?.());
+    const zoomStep = (direction) => {
+        if (currentView() === '3d') {
+            const viewer = studio()?.getViewer?.();
+            viewer?.dollyOrbit?.(direction > 0 ? 1 / 1.18 : 1.18);
+            refreshStatusBar();
+            return;
+        }
+        studio()?.stepViewZoom?.(direction);
+        refreshStatusBar();
+    };
+    document.getElementById('ux-zoom-in')?.addEventListener('click', () => zoomStep(1));
+    document.getElementById('ux-zoom-out')?.addEventListener('click', () => zoomStep(-1));
+    document.getElementById('ux-status-zoom')?.addEventListener('click', () => {
+        if (currentView() === '3d') {
+            const viewer = studio()?.getViewer?.();
+            viewer?.applyOrbitPreset?.('corner_iso');
+            viewer?.markOrbitZoomBaseline?.();
+            refreshStatusBar();
+            return;
+        }
+        studio()?.resetViewZoom?.();
+        refreshStatusBar();
+    });
+    document.getElementById('ux-fit-btn')?.addEventListener('click', () => {
+        if (currentView() === '3d') {
+            const viewer = studio()?.getViewer?.();
+            viewer?.applyOrbitPreset?.('corner_iso');
+            viewer?.markOrbitZoomBaseline?.();
+            refreshStatusBar();
+            return;
+        }
+        studio()?.fitView?.();
+        refreshStatusBar();
+    });
 
     document.querySelectorAll('#ux-view-switch [data-view]').forEach((btn) => {
         btn.addEventListener('click', () => setView(btn.dataset.view));

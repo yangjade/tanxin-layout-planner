@@ -12,9 +12,9 @@ import {
     makeBrassMaterial,
     makePlasterMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=24';
-import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=24';
-import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=24';
+} from './LP_3D_materials.js?v=25';
+import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=25';
+import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=25';
 
 /** @typedef {'wardrobe'|'tvCabinet'|'tv'|'kitchen'|'cooktop'|'bed'|'sofa'|'desk'|'toilet'|'basin'|'bathtub'|'shower'|'bathroom'|'fridge'|'washer'|'appliance'|'cabinet'|'door'|'window'|'wallSegment'|'rug'|'chair'|'light'|'switch'|'outlet'|'fan'|'stairs'|'column'|'plant'|'floorLamp'|'pendantLight'|'ceilingLight'|'trackLight'|'wallLight'|'wallAc'|'rangeHood'|'vanityDresser'|'mirror'|'wallArt'|'slatScreen'|'glassCabinet'|'roundTable'|'nestedTable'|'stackedWasher'|'officeChair'|'bench'|'ottoman'|'dishwasher'|'oven'|'microwave'|'waterDispenser'|'dehumidifier'|'robotVac'|'dryer'|'towelRack'|'laundrySink'|'coatRack'|'monitor'|'wallTv'|'wallCabinet'|'bookshelf'|'shoeCabinet'|'benchCabinet'|'dresser'|'nightstand'|'tvFeatureWall'|'floatingTvConsole'|'floatingShoe'|'mirrorSideboard'|'glassScreen'|'frostedSlider'|'stoneCoffee'|'boxLight'|'partition'|'curvedCorner'|'curvedAccent'|'archway'|'curvedColumn'|'curvedHalfWall'|'ceilingBeam'} FixtureDisplayCategory */
 

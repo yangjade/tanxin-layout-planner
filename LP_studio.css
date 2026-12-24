@@ -1269,6 +1269,37 @@ body.lp-studio #toolbox-window {
 
 #ux-status-hint { flex: 1; color: #6b7280; font-weight: 600; }
 .ux-status-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.ux-zoom-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    background: #f3f4f6;
+    border-radius: 999px;
+}
+#ux-zoom-out, #ux-zoom-in, #ux-status-zoom {
+    border: 0;
+    background: #fff;
+    color: #1f2937;
+    border-radius: 999px;
+    min-width: 28px;
+    height: 24px;
+    padding: 0 8px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 24px;
+    cursor: pointer;
+}
+#ux-status-zoom { min-width: 52px; }
+#ux-zoom-out:hover, #ux-zoom-in:hover, #ux-status-zoom:hover,
+#ux-fit-btn:hover {
+    background: #e5e7eb;
+}
+#ux-zoom-out:active, #ux-zoom-in:active, #ux-status-zoom:active,
+#ux-fit-btn:active {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
 #ux-fit-btn, #ux-snap-toggle, #ux-export-btn {
     border: 0;
     background: #f3f4f6;

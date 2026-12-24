@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>添心設計 · 佈局規劃工作室</title>
-    <link rel="stylesheet" href="./LP_studio.css?v=24">
+    <link rel="stylesheet" href="./LP_studio.css?v=25">
     <script src="./vendor/cdn/tailwindcss.js"></script>
     <!-- [新增] 引入 html2canvas 函式庫，用於將 DOM 轉為圖片 -->
     <!-- [錯誤修正] 增加此行可避免瀏覽器嘗試載入 favicon.ico 而產生 404 錯誤 -->
@@ -20,7 +20,7 @@
     }
     </script>
     <!-- [核心修正] 重新引入已分離的 JavaScript 主檔案，並設定為 module -->
-    <script type="module" src="./LP_LayoutPlanner.js?v=24"></script>
+    <script type="module" src="./LP_LayoutPlanner.js?v=25"></script>
     <!-- [新增] JSZip 函式庫，用於打包多個檔案成 ZIP -->
     <script src="./vendor/cdn/jszip.min.js"></script>
     <style>
@@ -1056,7 +1056,11 @@
         <span id="ux-status-hint">選取或拖曳家具到畫布</span>
         <span class="ux-status-right">
             <span id="ux-status-snap">吸附開</span>
-            <span id="ux-status-zoom">100%</span>
+            <span class="ux-zoom-controls" role="group" aria-label="縮放">
+                <button type="button" id="ux-zoom-out" title="縮小" aria-label="縮小">−</button>
+                <button type="button" id="ux-status-zoom" title="重設為 100%" aria-label="重設為 100%">100%</button>
+                <button type="button" id="ux-zoom-in" title="放大" aria-label="放大">+</button>
+            </span>
             <button type="button" id="ux-fit-btn">適應畫面</button>
         </span>
     </footer>
@@ -1931,7 +1935,7 @@
             }
         });
     </script>
-    <script type="module" src="./LP_studio_shell.js?v=24"></script>
+    <script type="module" src="./LP_studio_shell.js?v=25"></script>
 </body>
 
 </html>
