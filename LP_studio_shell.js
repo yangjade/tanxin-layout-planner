@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=26';
-import { openPhotorealStudio } from './LP_photoreal.js?v=26';
+} from './LP_studio_ui.js?v=27';
+import { openPhotorealStudio } from './LP_photoreal.js?v=27';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=26';
-import { isCurvedWallName } from './LP_curved_walls.js?v=26';
+} from './LP_designpro.js?v=27';
+import { isCurvedWallName } from './LP_curved_walls.js?v=27';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -640,8 +640,14 @@ function bindUi() {
     });
     setRail('plan');
 
-    document.getElementById('ux-undo-btn')?.addEventListener('click', () => document.getElementById('undo-btn')?.click());
-    document.getElementById('ux-redo-btn')?.addEventListener('click', () => document.getElementById('redo-btn')?.click());
+    document.getElementById('ux-undo-btn')?.addEventListener('click', () => {
+        document.getElementById('undo-btn')?.click();
+        document.getElementById('ux-undo-btn')?.blur();
+    });
+    document.getElementById('ux-redo-btn')?.addEventListener('click', () => {
+        document.getElementById('redo-btn')?.click();
+        document.getElementById('ux-redo-btn')?.blur();
+    });
     document.getElementById('ux-quote-btn')?.addEventListener('click', () => document.getElementById('show-budget-modal-btn')?.click());
     document.getElementById('ux-snap-toggle')?.addEventListener('click', () => {
         const next = !(studio()?.isSnapEnabled?.() !== false);
@@ -823,7 +829,10 @@ function bindUi() {
     });
     ['ux-room-w', 'ux-room-d', 'ux-room-h'].forEach((id) => {
         const el = document.getElementById(id);
-        el?.addEventListener('change', applyRoomSizeFromInputs);
+        el?.addEventListener('change', () => {
+            applyRoomSizeFromInputs();
+            el.blur();
+        });
         el?.addEventListener('blur', applyRoomSizeFromInputs);
         el?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -1102,7 +1111,10 @@ function bindUi() {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('input', applyDim);
-        el.addEventListener('change', applyDim);
+        el.addEventListener('change', () => {
+            applyDim();
+            el.blur();
+        });
         el.addEventListener('blur', applyDim);
         el.addEventListener('keydown', (ev) => {
             if (ev.key === 'Enter') {
