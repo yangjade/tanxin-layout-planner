@@ -1214,6 +1214,36 @@ body.ux-wall-draw #canvas-wrapper {
 
 #ux-quick-actions button[hidden] { display: none !important; }
 
+#lp-marquee {
+    position: absolute;
+    border: 1px solid #2563eb;
+    background: rgba(37, 99, 235, 0.14);
+    pointer-events: none;
+    z-index: 80;
+}
+
+#lp-group-frame {
+    position: absolute;
+    border: 1.5px dashed #2563eb;
+    background: rgba(37, 99, 235, 0.04);
+    pointer-events: none;
+    z-index: 35;
+    box-sizing: border-box;
+}
+
+#lp-group-frame span {
+    position: absolute;
+    top: -18px;
+    left: 0;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
 #ux-icon-rail {
     width: var(--ux-rail);
     flex: 0 0 var(--ux-rail);
