@@ -24,13 +24,13 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=20';
+} from './LP_core.js?v=21';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
-} from './LP_3D_furniture.js?v=20';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=20';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=20';
+} from './LP_3D_furniture.js?v=21';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=21';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=21';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -48,21 +48,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=20';
+} from './LP_room_layout.js?v=21';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=20';
+} from './LP_quotation_budgetweb_export.js?v=21';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=20';
-import { prepareImportedModelFile, realisticInteriorSize } from './LP_model_import.js?v=20';
+} from './LP_glbLoader.js?v=21';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=21';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=20';
+} from './LP_cabinet_style.js?v=21';
 import {
     lightingPresetById,
     seedComboById,
@@ -80,13 +80,14 @@ import {
     WALL_FINISHES,
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
-} from './LP_designpro.js?v=20';
+    recolorPlanSvg,
+} from './LP_designpro.js?v=21';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=20';
+} from './LP_tanxin_quote.js?v=21';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -148,8 +149,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=20&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=20';
+        ? `./LP_3DViewer.js?v=21&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=21';
 }
 
 async function ensureLp3dViewer() {
@@ -208,7 +209,7 @@ function scheduleLp3dRebuild() {
         } catch (err) {
             console.warn('[LP 3D] rebuild failed:', err);
         }
-    }, 200);
+    }, 420);
 }
 
 function cancelScheduledLp3dRebuild() {
@@ -241,6 +242,10 @@ let tanxinQuoteCatalog = { categories: [], taxRate: 0.05, taxNote: TANXIN_TAX_NO
 let budgetEditMode = false;
 let catalogPointerDrag = null;
 let catalogClickSuppress = false;
+let catalogHtmlDragPayload = null;
+let catalogHtmlDragActive = false;
+let catalogGesturePlaced = false;
+const CATALOG_DRAG_MIME = 'application/x-tanxin-catalog';
 let selectedAreaId = null;
 let roomHeightCm = ROOM_HEIGHT_DEFAULT_CM;
 let pendingOpeningKind = null;
@@ -846,7 +851,7 @@ function renderComponentList() {
         items.forEach(item => {
             const el = document.createElement('div');
             el.className = 'ux-lib-card border rounded p-1 bg-white hover:shadow cursor-grab flex flex-col items-center text-center';
-            el.draggable = false;
+            el.draggable = true;
             el.dataset.json = JSON.stringify(item);
             el.dataset.name = item.name;
             el.dataset.drawer = catalogDrawerForItem(item);
@@ -861,14 +866,16 @@ function renderComponentList() {
             const priceHint = item.unitPrice > 0 ? ` · $${Number(item.unitPrice).toLocaleString()}` : '';
             el.innerHTML = `${imageHtml}<div class="ux-lib-name" title="${shownName}">${shownName}</div><div class="ux-lib-size">${item.width}×${item.depth} cm${priceHint}</div>`;
             el.addEventListener('pointerdown', (e) => beginCatalogPointerDrag(e, { kind: 'item', item }));
+            bindCatalogHtmlDrag(el, () => ({ kind: 'item', item }));
             el.addEventListener('click', (e) => {
-                if (catalogClickSuppress) {
+                if (catalogClickSuppress || catalogGesturePlaced) {
                     e.preventDefault();
                     e.stopPropagation();
                     catalogClickSuppress = false;
                     return;
                 }
                 placeCatalogItemAtViewCenter(item);
+                catalogGesturePlaced = true;
             });
             container.appendChild(el);
         });
@@ -879,7 +886,7 @@ function renderComponentList() {
 function appendOpeningCard(container, item) {
     const el = document.createElement('div');
     el.className = 'ux-lib-card border rounded p-1 bg-white hover:shadow cursor-grab flex flex-col items-center text-center';
-    el.draggable = false;
+    el.draggable = true;
     el.dataset.json = JSON.stringify(item);
     el.dataset.name = item.name;
     el.dataset.drawer = catalogDrawerForItem(item);
@@ -891,14 +898,16 @@ function appendOpeningCard(container, item) {
     const priceHint = item.unitPrice > 0 ? ` · $${Number(item.unitPrice).toLocaleString()}` : '';
     el.innerHTML = `<div class="ux-lib-thumb">${libraryThumbSvg(item)}</div><div class="ux-lib-name" title="${shownName}">${shownName}</div><div class="ux-lib-size">${item.width}×${item.depth} cm${priceHint}</div>`;
     el.addEventListener('pointerdown', (e) => beginCatalogPointerDrag(e, { kind: 'item', item }));
+    bindCatalogHtmlDrag(el, () => ({ kind: 'item', item }));
     el.addEventListener('click', (e) => {
-        if (catalogClickSuppress) {
+        if (catalogClickSuppress || catalogGesturePlaced) {
             e.preventDefault();
             e.stopPropagation();
             catalogClickSuppress = false;
             return;
         }
         placeCatalogItemAtViewCenter(item);
+        catalogGesturePlaced = true;
     });
     container.appendChild(el);
 }
@@ -2015,17 +2024,19 @@ function refreshSelectedCabinetPanel(id) {
 function cabPlanImage(cab) {
     const img = String(cab?.data?.img || '').trim();
     const name = String(cab?.data?.name || '');
+    const finish = cab?.finish || cab?.data?.finish || '';
     const preferGlyph = (/L型沙發|圓|盆栽|地毯|格柵|屏風|床|燈|鏡|掛畫|冷氣|油煙/.test(name) && !/床頭|床尾/.test(name))
         || isTanxinOpeningCatalogItem(cab?.data || { name });
-    if (img && !preferGlyph) return img;
+    const tint = (svg) => (finish && String(svg || '').trim().startsWith('<svg') ? recolorPlanSvg(svg, finish) : svg);
+    if (img && !preferGlyph) return tint(img);
     if (cab?.data?.isWall) return '';
-    if (img.startsWith('<svg') && !preferGlyph) return img;
+    if (img.startsWith('<svg') && !preferGlyph) return tint(img);
     if (isCeilingBeamCab(cab)) {
         const w = Math.max(8, cab.currentW || cab.data?.width || 180);
         const d = Math.max(8, cab.currentH || cab.data?.depth || 40);
         const curved = !!(cab.curvedSoffit || cab.data?.curvedSoffit);
         const rx = curved ? Math.min(10, d / 2) : 1;
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${d}" width="100%" height="100%" preserveAspectRatio="none"><rect x="1" y="1" width="${w - 2}" height="${d - 2}" rx="${rx}" fill="rgba(100,116,139,0.16)" stroke="#64748b" stroke-width="1.6" stroke-dasharray="7 4"/></svg>`;
+        return tint(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${d}" width="100%" height="100%" preserveAspectRatio="none"><rect x="1" y="1" width="${w - 2}" height="${d - 2}" rx="${rx}" fill="rgba(100,116,139,0.16)" stroke="#64748b" stroke-width="1.6" stroke-dasharray="7 4"/></svg>`);
     }
     const openingSvg = openingPlanSymbolSvg({
         name: cab?.data?.name,
@@ -2033,13 +2044,13 @@ function cabPlanImage(cab) {
         width: cab?.currentW || cab?.data?.width,
         depth: cab?.currentH || cab?.data?.depth,
     });
-    if (openingSvg) return openingSvg;
-    return planGlyphSvg({
+    if (openingSvg) return tint(openingSvg);
+    return tint(planGlyphSvg({
         name: cab?.data?.name,
         group: cab?.data?.group,
         width: cab?.currentW || cab?.data?.width,
         depth: cab?.currentH || cab?.data?.depth,
-    });
+    }));
 }
 
 function updateCabStyle(el, cab) {
@@ -2069,6 +2080,9 @@ function updateCabStyle(el, cab) {
     }
     el.style.transform = `rotate(${cab.rotation}deg) scaleX(${cab.mirrored ? -1 : 1})`; // [新增] 支援鏡像
     el.style.opacity = (cab.opacity / 100);
+    const finish = cab.finish || cab.data?.finish || '';
+    if (finish) el.dataset.finish = finish;
+    else delete el.dataset.finish;
 }
 
 /**
@@ -6015,20 +6029,240 @@ function updateCatalogDropPreview(clientX, clientY) {
 }
 
 function finishCatalogPointerDrop() {
+    if (catalogGesturePlaced) return false;
     if (!catalogPointerDrag?.moved || !catalogPointerDrag.drop) return false;
     const { payload, drop } = catalogPointerDrag;
+    const placed = placeCatalogPayload(payload, drop.pose);
+    if (placed) catalogGesturePlaced = true;
+    return placed;
+}
+
+function placeCatalogPayload(payload, pose) {
+    if (!payload || !pose) return false;
     if (payload.kind === 'combo') {
-        placeSeedCombo(payload.comboId, { x: drop.pose.x, y: drop.pose.y }, { topLeft: true });
-    } else if (payload.item) {
-        addCabinet(payload.item, drop.pose.x, drop.pose.y);
-        scheduleLp3dRebuild();
-        notifyStudioUi();
+        placeSeedCombo(payload.comboId, { x: pose.x, y: pose.y }, { topLeft: true });
+        return true;
     }
-    return true;
+    if (!payload.item) return false;
+    const before = placedCabinets.length;
+    addCabinet(payload.item, pose.x, pose.y);
+    const cab = placedCabinets[placedCabinets.length - 1];
+    if (cab && placedCabinets.length > before && Number.isFinite(pose.rotation)) {
+        cab.rotation = pose.rotation;
+        renderAllCabinets();
+    }
+    scheduleLp3dRebuild();
+    notifyStudioUi();
+    return placedCabinets.length > before;
+}
+
+function catalogPayloadFromDataTransfer(dataTransfer) {
+    const raw = dataTransfer?.getData?.(CATALOG_DRAG_MIME)
+        || dataTransfer?.getData?.('application/json')
+        || '';
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (parsed?.kind === 'combo' || parsed?.item) return parsed;
+            if (parsed?.name) return { kind: 'item', item: parsed };
+        } catch {
+            // dataTransfer 在部分瀏覽器的 drop 當下可能是空的，改用拖曳開始時記下的資料
+        }
+    }
+    return catalogHtmlDragPayload;
+}
+
+function clientPointOverRect(clientX, clientY, rect) {
+    return !!rect && rect.width > 0 && rect.height > 0
+        && clientX >= rect.left && clientX <= rect.right
+        && clientY >= rect.top && clientY <= rect.bottom;
+}
+
+function resolveCatalogDropPose(payload, clientX, clientY) {
+    const viewport = document.getElementById('lp-3d-viewport');
+    const canvas3d = viewport?.querySelector('canvas');
+    const overlay = document.getElementById('lp-3d-overlay');
+    const overlayOpen = overlay && overlay.getAttribute('aria-hidden') !== 'true' && getComputedStyle(overlay).display !== 'none';
+    const rect3d = canvas3d?.getBoundingClientRect();
+    const over3d = overlayOpen && clientPointOverRect(clientX, clientY, rect3d);
+    const canvasRect = canvas.getBoundingClientRect();
+    const canvasVisible = getComputedStyle(canvas).pointerEvents !== 'none' && canvasRect.width > 0;
+    const over2d = canvasVisible && clientPointOverRect(clientX, clientY, canvasRect);
+    if (over2d && !over3d) {
+        const point = clientToCanvasPoint(clientX, clientY);
+        return { surface: '2d', pose: probeCatalogDropPose(payload, point.x, point.y), point };
+    }
+    if (over3d) {
+        const point = lp3dViewer?.floorCanvasPointFromClient?.(clientX, clientY);
+        if (point) return { surface: '3d', pose: probeCatalogDropPose(payload, point.x, point.y), point };
+        const fallback = getViewCenterCanvasPoint();
+        return { surface: '3d', pose: probeCatalogDropPose(payload, fallback.x, fallback.y), point: fallback };
+    }
+    if (over2d) {
+        const point = clientToCanvasPoint(clientX, clientY);
+        return { surface: '2d', pose: probeCatalogDropPose(payload, point.x, point.y), point };
+    }
+    return null;
+}
+
+function setCatalogDropHighlight(surface) {
+    document.getElementById('canvas-wrapper')?.classList.toggle('ux-drop-ready', surface === '2d');
+    document.getElementById('lp-3d-overlay')?.classList.toggle('ux-drop-ready', surface === '3d');
+    document.getElementById('design-canvas')?.classList.toggle('ux-drop-ready', surface === '2d');
+}
+
+function clearCatalogDropHighlight() {
+    setCatalogDropHighlight('');
+}
+
+function bindCatalogHtmlDrag(el, payloadFactory) {
+    if (!el || el.dataset.catalogHtmlDrag === '1') return;
+    el.dataset.catalogHtmlDrag = '1';
+    el.draggable = true;
+    el.addEventListener('dragstart', (event) => {
+        const payload = payloadFactory();
+        catalogHtmlDragPayload = payload;
+        catalogHtmlDragActive = true;
+        catalogPointerDrag = null;
+        catalogClickSuppress = true;
+        catalogGesturePlaced = false;
+        const encoded = JSON.stringify(payload);
+        event.dataTransfer?.setData(CATALOG_DRAG_MIME, encoded);
+        event.dataTransfer?.setData('application/json', encoded);
+        event.dataTransfer?.setData('text/plain', payload?.item?.name || payload?.label || 'catalog');
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+        document.body.classList.add('ux-catalog-dragging');
+    });
+    el.addEventListener('dragend', () => {
+        catalogHtmlDragActive = false;
+        catalogHtmlDragPayload = null;
+        catalogClickSuppress = false;
+        clearCatalogDropHighlight();
+        hideCatalogDropPreviews();
+        document.body.classList.remove('ux-catalog-dragging');
+    });
+}
+
+function handleCatalogDragOver(event) {
+    const files = event.dataTransfer?.files;
+    const types = [...(event.dataTransfer?.types || [])];
+    const isFileDrag = types.includes('Files') || (files && files.length);
+    const isCatalogDrag = catalogHtmlDragActive || types.includes(CATALOG_DRAG_MIME) || types.includes('application/json');
+    if (!isFileDrag && !isCatalogDrag) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    if (isFileDrag) {
+        setCatalogDropHighlight(document.body.classList.contains('lp-3d-mode') && !document.body.classList.contains('lp-split-mode') ? '3d' : '2d');
+        return;
+    }
+    const payload = catalogHtmlDragPayload;
+    if (!payload) return;
+    const drop = resolveCatalogDropPose(payload, event.clientX, event.clientY);
+    if (!drop) {
+        clearCatalogDropHighlight();
+        hideCatalogDropPreviews();
+        return;
+    }
+    setCatalogDropHighlight(drop.surface);
+    catalogPointerDrag = catalogPointerDrag || { payload, moved: true, drop };
+    catalogPointerDrag.payload = payload;
+    catalogPointerDrag.drop = drop;
+    updateCatalogDropPreview(event.clientX, event.clientY);
+}
+
+async function handleStudioDrop(event) {
+    const files = [...(event.dataTransfer?.files || [])];
+    if (files.length) {
+        event.preventDefault();
+        event.stopPropagation();
+        clearCatalogDropHighlight();
+        await handleDroppedModelFiles(files, event.clientX, event.clientY);
+        return;
+    }
+    const payload = catalogPayloadFromDataTransfer(event.dataTransfer);
+    if (!payload) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const now = Date.now();
+    if (now - lastStudioDropAt < 500) return;
+    lastStudioDropAt = now;
+    const drop = resolveCatalogDropPose(payload, event.clientX, event.clientY);
+    clearCatalogDropHighlight();
+    hideCatalogDropPreviews();
+    catalogHtmlDragPayload = null;
+    catalogHtmlDragActive = false;
+    catalogClickSuppress = false;
+    if (!drop) {
+        showGlobalNotification('請把元件拖到 2D 或 3D 畫布上', 1800, 'info');
+        return;
+    }
+    if (catalogGesturePlaced) return;
+    if (placeCatalogPayload(payload, drop.pose)) catalogGesturePlaced = true;
+}
+
+function bindCatalogDropTarget(el) {
+    if (!el || el.dataset.catalogDropBound === '1') return;
+    el.dataset.catalogDropBound = '1';
+    el.addEventListener('dragenter', handleCatalogDragOver);
+    el.addEventListener('dragover', handleCatalogDragOver);
+    el.addEventListener('dragleave', (event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        clearCatalogDropHighlight();
+    });
+    el.addEventListener('drop', handleStudioDrop);
+}
+
+function bindCatalogDropTargets() {
+    [
+        document.getElementById('design-canvas'),
+        document.getElementById('canvas-wrapper'),
+        document.getElementById('lp-3d-viewport'),
+        document.getElementById('lp-3d-overlay'),
+        document.getElementById('ux-import-glb'),
+        document.getElementById('ux-import-model-plan'),
+        document.querySelector('.ux-warehouse-row'),
+    ].forEach(bindCatalogDropTarget);
+    document.querySelectorAll('.ux-warehouse-row, .ux-glb-import-row').forEach(bindCatalogDropTarget);
+    if (document.body.dataset.studioFileDropBound === '1') return;
+    document.body.dataset.studioFileDropBound = '1';
+    window.addEventListener('dragover', (event) => {
+        const types = [...(event.dataTransfer?.types || [])];
+        if (!types.includes('Files')) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    });
+    window.addEventListener('drop', async (event) => {
+        const files = [...(event.dataTransfer?.files || [])];
+        if (!files.length) return;
+        event.preventDefault();
+        clearCatalogDropHighlight();
+        await handleDroppedModelFiles(files, event.clientX, event.clientY);
+    });
+}
+
+let lastStudioDropAt = 0;
+async function handleDroppedModelFiles(files, clientX, clientY) {
+    const list = [...(files || [])];
+    const skp = list.find((file) => detectModelKind(file.name, file.type) === 'skp');
+    if (skp) {
+        showGlobalNotification(SKP_IMPORT_HINT, 6200, 'warning');
+        return;
+    }
+    const now = Date.now();
+    if (now - lastStudioDropAt < 500) return;
+    lastStudioDropAt = now;
+    const model = list.find((file) => ['glb', 'gltf', 'dae', 'zip'].includes(detectModelKind(file.name, file.type)));
+    if (!model) {
+        showGlobalNotification('這個檔案無法匯入。請拖入 .glb、.gltf、.dae 或 .zip', 3200, 'warning');
+        return;
+    }
+    showGlobalNotification('正在匯入模型…', 1600, 'info');
+    await importGlbFile(model, { clientX, clientY });
 }
 
 function beginCatalogPointerDrag(event, payload) {
     if (event.button !== 0) return;
+    catalogGesturePlaced = false;
     catalogPointerDrag = {
         payload,
         startX: event.clientX,
@@ -6059,6 +6293,11 @@ function bindCatalogPointerDragSession() {
     });
     const endDrag = (event) => {
         if (!catalogPointerDrag) return;
+        if (catalogHtmlDragActive) {
+            catalogPointerDrag = null;
+            catalogClickSuppress = false;
+            return;
+        }
         if (catalogPointerDrag.moved) {
             updateCatalogDropPreview(event.clientX, event.clientY);
             finishCatalogPointerDrop();
@@ -6093,15 +6332,7 @@ function bindEventListeners() {
     initZoomControls();
 
     // 畫布事件
-    canvas.addEventListener('dragover', (e) => e.preventDefault());
-    canvas.addEventListener('drop', (e) => {
-        e.preventDefault();
-        if (isBgEditMode) return showGlobalNotification("請先關閉底圖模式", 3000, 'error');
-        const data = JSON.parse(e.dataTransfer.getData('application/json'));
-        const rect = canvas.getBoundingClientRect();
-        // [v8.8 修正] 座標計算需除以 viewScale，以抵銷 CSS Transform 的影響
-        addCabinet(data, (e.clientX - rect.left) / viewScale - data.width / 2, (e.clientY - rect.top) / viewScale - data.depth / 2);
-    });
+    bindCatalogDropTargets();
 
     // [v8.5 優化] 底圖拖曳邏輯重構：移至畫布層級監聽，解決點不到圖的問題
     // 原本綁定在 bg-layer，但 bg-layer 可能因圖片位移而跑掉或太小
@@ -7128,8 +7359,15 @@ function replaceSelectedCabinet(itemName) {
     const cab = placedCabinets.find((c) => c.id === selectedCabId);
     const item = findCatalogItemByName(itemName);
     if (!cab || !item) return false;
+    const keptFinish = cab.finish || cab.data?.finish;
+    const keptHeight = cab.data?.height;
     const next = replaceCabinetCatalogItem(cab, item);
     Object.assign(cab, next);
+    if (keptFinish) {
+        cab.finish = keptFinish;
+        if (cab.data) cab.data.finish = keptFinish;
+    }
+    if (keptHeight > 0) cab.data = { ...cab.data, height: keptHeight };
     if (checkCollision(cab, cab.id)) {
         showGlobalNotification('替換後尺寸較大，請再微調位置', 2200, 'warning');
     }
@@ -7236,13 +7474,18 @@ function clearStudioLayout() {
     showGlobalNotification('已清空，可以重新規劃', 1800, 'info');
 }
 
-async function importGlbFile(file, { replaceSelected = false } = {}) {
+async function importGlbFile(file, { replaceSelected = false, clientX, clientY } = {}) {
     if (!file) return;
+    if (detectModelKind(file.name, file.type) === 'skp') {
+        showGlobalNotification(SKP_IMPORT_HINT, 6200, 'warning');
+        return;
+    }
     let prepared;
     try {
         prepared = await prepareImportedModelFile(file);
     } catch (err) {
-        showGlobalNotification(err?.message || '模型匯入失敗', 2600, 'warning');
+        const message = err?.message || '模型匯入失敗';
+        showGlobalNotification(message, message === SKP_IMPORT_HINT ? 6200 : 2600, 'warning');
         return;
     }
     const selected = placedCabinets.find((c) => c.id === selectedCabId);
@@ -7283,7 +7526,13 @@ async function importGlbFile(file, { replaceSelected = false } = {}) {
         ...payload,
         allowOverlap: false,
     };
-    placeCatalogItemAtViewCenter(item);
+    if (Number.isFinite(clientX) && Number.isFinite(clientY)) {
+        const drop = resolveCatalogDropPose({ kind: 'item', item }, clientX, clientY);
+        if (drop) placeCatalogPayload({ kind: 'item', item }, drop.pose);
+        else placeCatalogItemAtViewCenter(item);
+    } else {
+        placeCatalogItemAtViewCenter(item);
+    }
     showGlobalNotification('已匯入模型，可在右側調整寬深高與旋轉', 2200, 'success');
 }
 
@@ -7333,6 +7582,12 @@ function applyFinish(finish, scope) {
             if (cab.data) cab.data.finish = finish;
         });
         renderAllCabinets();
+        const tintedLive = lp3dMode && lp3dViewer?.applyFixtureFinish
+            && targets.every((cab) => lp3dViewer.applyFixtureFinish(cab.id, finish));
+        saveState();
+        if (!tintedLive) scheduleLp3dRebuild();
+        notifyStudioUi();
+        return;
     }
     saveState();
     scheduleLp3dRebuild();
@@ -7355,11 +7610,20 @@ function updateSelectedDimensions({ width, depth, height, rotation }) {
     const heightInput = document.getElementById('selected-height');
     if (widthInput) widthInput.value = cab.currentW;
     if (heightInput) heightInput.value = cab.currentH;
-    renderAllCabinets();
-    selectCabinet(cab.id);
+    applyCabinetVisualUpdate(cab);
+    const svgHost = document.getElementById(cab.id)?.querySelector('.cab-svg-content');
+    const planImg = cabPlanImage(cab);
+    if (svgHost && planImg && planImg.trim().startsWith('<svg')) svgHost.innerHTML = planImg;
+    lp3dViewer?.setFixtureLivePose?.(cab.id, {
+        rotationDeg: cab.rotation || 0,
+        widthCm: cab.currentW,
+        depthCm: cab.currentH,
+        heightCm: getCabinetHeightCm(cab),
+    });
     saveState();
     updateQuotation();
     scheduleLp3dRebuild();
+    notifyStudioUi();
 }
 
 function bindStudioCanvasNavigation() {
@@ -7686,6 +7950,7 @@ window.onload = () => {
         clearLayout: clearStudioLayout,
         applyFinish,
         importGlbFile,
+        handleDroppedModelFiles,
         setSelectedCabinetStyle,
         setSelectedCabinetLed,
         getSelectedCabinetStyle: () => {
@@ -7716,6 +7981,18 @@ window.onload = () => {
         replaceSelectedCabinet,
         placeSeedCombo,
         beginCatalogPointerDrag,
+        armCatalogHtmlDrag: (payload, dataTransfer) => {
+            catalogHtmlDragPayload = payload;
+            catalogHtmlDragActive = true;
+            catalogPointerDrag = null;
+            catalogClickSuppress = true;
+            catalogGesturePlaced = false;
+            const encoded = JSON.stringify(payload || {});
+            dataTransfer?.setData(CATALOG_DRAG_MIME, encoded);
+            dataTransfer?.setData('application/json', encoded);
+            dataTransfer?.setData('text/plain', payload?.label || 'catalog');
+            if (dataTransfer) dataTransfer.effectAllowed = 'copy';
+        },
         consumeCatalogClickSuppress: () => {
             const suppressed = catalogClickSuppress;
             catalogClickSuppress = false;
@@ -7830,6 +8107,7 @@ window.onload = () => {
 
     loadTanxinQuoteCatalog();
     bindCatalogPointerDragSession();
+    bindCatalogDropTargets();
     loadLocalCatalog().then((count) => {
         if (!count) return loadFromSheets();
         return count;

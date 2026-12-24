@@ -601,6 +601,14 @@ body.lp-studio #lp-3d-viewport {
     transform-origin: center center;
 }
 
+#canvas-wrapper.ux-drop-ready,
+#design-canvas.ux-drop-ready,
+#lp-3d-overlay.ux-drop-ready {
+    outline: 3px solid #0284c7;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 9999px rgba(14, 165, 233, 0.08);
+}
+
 body.ux-catalog-dragging,
 body.ux-catalog-dragging * {
     cursor: grabbing !important;
@@ -728,6 +736,18 @@ body.ux-catalog-dragging * {
     padding: 7px 8px;
     font-size: 12px;
     font-weight: 700;
+}
+
+.ux-swatch.ux-active {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.28);
+}
+
+#ux-dim-rot-val {
+    display: inline-block;
+    min-width: 1.6em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .ux-legacy-hidden,

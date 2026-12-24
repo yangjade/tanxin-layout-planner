@@ -2,7 +2,7 @@
  * 室內漫遊 XZ 碰撞（無 Three.js，可單元測試）
  */
 
-import { openingAssociatesWithWall } from './LP_3D_scene.js?v=20';
+import { openingAssociatesWithWall } from './LP_3D_scene.js?v=21';
 
 export const WALK_BODY_RADIUS_CM = 20;
 /** 標準門寬（≥60cm）時使用的身體半徑；更窄的門會縮小（見 resolveWalkBodyRadiusCm） */

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { ColladaLoader } from './vendor/three/examples/jsm/loaders/ColladaLoader.js';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import { normalizeLoadedRoot } from './LP_glbLoader.js?v=20';
+import { normalizeLoadedRoot } from './LP_glbLoader.js?v=21';
 
 const colladaCache = new Map();
 
@@ -32,8 +32,11 @@ function arrayBufferToDataUrl(buffer, mime) {
     return `data:${mime};base64,${btoa(binary)}`;
 }
 
+export const SKP_IMPORT_HINT = '.skp 為 SketchUp 專屬格式，瀏覽器無法直接讀取。請在 3D Warehouse 下載選單改選 <strong>Collada File（.zip / .dae）</strong> 或 <strong>GLB</strong> 後即可直接拖入！';
+
 export function detectModelKind(fileName, mime = '') {
     const name = String(fileName || '').toLowerCase();
+    if (name.endsWith('.skp') || mime.includes('sketchup')) return 'skp';
     if (name.endsWith('.zip') || mime === 'application/zip') return 'zip';
     if (name.endsWith('.dae') || mime.includes('collada')) return 'dae';
     if (name.endsWith('.gltf') || mime === 'model/gltf+json') return 'gltf';
@@ -169,6 +172,7 @@ export async function loadNormalizedImportedModel(THREE, source, size) {
 
 export async function prepareImportedModelFile(file) {
     const kind = detectModelKind(file?.name, file?.type);
+    if (kind === 'skp') throw new Error(SKP_IMPORT_HINT);
     if (!kind) throw new Error('請選擇 .glb、.gltf、.dae 或 .zip');
     const buffer = await file.arrayBuffer();
     if (buffer.byteLength > 12 * 1024 * 1024) {

@@ -6,8 +6,8 @@ import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
     resolveFixtureMountBaseCm,
-} from './LP_3D_furniture.js?v=20';
-import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=20';
+} from './LP_3D_furniture.js?v=21';
+import { resolveCabinetLed, resolveCabinetStyle } from './LP_cabinet_style.js?v=21';
 
 export const LP_3D_DEFAULTS = {
     WALL_HEIGHT_CM: 280,
@@ -461,6 +461,7 @@ export function buildLayout3DDescriptor(layout, options = {}) {
             label: cab.data?.name || '',
             name: cab.data?.name || '',
             finish: cab.finish || cab.data?.finish || 'oak',
+            finishExplicit: !!(cab.finish || cab.data?.finish),
             counterFinish: layout.counterFinish || 'stone',
             cabinetStyle: resolveCabinetStyle(cab),
             cabinetLed: resolveCabinetLed(cab),
