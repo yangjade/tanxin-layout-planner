@@ -24,14 +24,14 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=30';
+} from './LP_core.js?v=31';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
     resolveFixtureMountBaseCm,
-} from './LP_3D_furniture.js?v=30';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=30';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=30';
+} from './LP_3D_furniture.js?v=31';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=31';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=31';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -49,21 +49,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=30';
+} from './LP_room_layout.js?v=31';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=30';
+} from './LP_quotation_budgetweb_export.js?v=31';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=30';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=30';
+} from './LP_glbLoader.js?v=31';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=31';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=30';
+} from './LP_cabinet_style.js?v=31';
 import {
     lightingPresetById,
     seedComboById,
@@ -82,13 +82,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=30';
+} from './LP_designpro.js?v=31';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=30';
+} from './LP_tanxin_quote.js?v=31';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -153,8 +153,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=30&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=30';
+        ? `./LP_3DViewer.js?v=31&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=31';
 }
 
 async function ensureLp3dViewer() {
@@ -1021,6 +1021,10 @@ function addCabinet(data, x, y) {
     else if (/圓弧轉角牆|弧形造型牆|圓弧拱門|弧形包柱|弧形半高隔間|天花板大樑|結構柱/.test(String(data?.name || ''))) cab.finish = 'plaster';
     if (data?.cabinetStyle) cab.cabinetStyle = data.cabinetStyle;
     if (typeof data?.cabinetLed === 'boolean') cab.cabinetLed = data.cabinetLed;
+    if (data?.railColor) cab.railColor = data.railColor;
+    if (data?.featureStyle) cab.featureStyle = data.featureStyle;
+    if (data?.artPaint) cab.artPaint = data.artPaint;
+    if (/吊圖軌|沙發背牆|藝術塗料造型牆/.test(String(data?.name || ''))) cab.data.allowOverlap = true;
     if (/天花板大樑|天花板樑/.test(String(data?.name || ''))) {
         cab.data.allowOverlap = true;
         cab.data.adjustable = 'both';
@@ -2236,6 +2240,15 @@ function cabPlanImage(cab) {
     if (img && !preferGlyph) return tint(img);
     if (cab?.data?.isWall) return '';
     if (img.startsWith('<svg') && !preferGlyph) return tint(img);
+    if (/吊圖軌|沙發背牆|藝術塗料造型牆/.test(name)) {
+        const w = Math.max(12, cab.currentW || cab.data?.width || 200);
+        const d = Math.max(4, cab.currentH || cab.data?.depth || 6);
+        const rail = /吊圖軌/.test(name);
+        const label = rail ? '吊圖軌' : (/藝術塗料造型牆/.test(name) ? '藝術塗料' : '沙發背牆');
+        const fill = rail ? 'rgba(198,180,138,0.28)' : 'rgba(217,195,164,0.55)';
+        const stroke = rail ? '#8a7344' : '#8a6a48';
+        return tint(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${d}" width="100%" height="100%" preserveAspectRatio="none"><rect x="0.6" y="0.6" width="${w - 1.2}" height="${d - 1.2}" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>${rail ? `<line x1="4" y1="${d * 0.5}" x2="${w - 4}" y2="${d * 0.5}" stroke="${stroke}" stroke-width="1.2"/>` : ''}<text x="${w / 2}" y="${d * 0.72}" text-anchor="middle" font-size="${Math.max(3.2, Math.min(6, d * 0.55))}" fill="#3f3428">${label}</text></svg>`);
+    }
     if (isCeilingBeamCab(cab)) {
         const w = Math.max(8, cab.currentW || cab.data?.width || 180);
         const d = Math.max(8, cab.currentH || cab.data?.depth || 40);
@@ -8245,6 +8258,41 @@ function setSelectedCabinetLed(on) {
     notifyStudioUi();
 }
 
+function setSelectedRailColor(color) {
+    const cab = placedCabinets.find((c) => c.id === selectedCabId);
+    if (!cab) return;
+    const next = ['white', 'black', 'champagne'].includes(color) ? color : 'white';
+    cab.railColor = next;
+    cab.data = { ...cab.data, railColor: next };
+    saveState();
+    scheduleLp3dRebuild();
+    notifyStudioUi();
+}
+
+function setSelectedFeatureStyle(style) {
+    const cab = placedCabinets.find((c) => c.id === selectedCabId);
+    if (!cab) return;
+    const allowed = ['artSlat', 'french', 'veneer', 'wainscot', 'artPanel'];
+    const next = allowed.includes(style) ? style : 'artSlat';
+    cab.featureStyle = next;
+    cab.data = { ...cab.data, featureStyle: next };
+    saveState();
+    scheduleLp3dRebuild();
+    notifyStudioUi();
+}
+
+function setSelectedArtPaint(paint) {
+    const cab = placedCabinets.find((c) => c.id === selectedCabId);
+    if (!cab) return;
+    const allowed = ['artMilkTea', 'artConcrete', 'artMicro', 'artSage', 'artMist'];
+    const next = allowed.includes(paint) ? paint : 'artMilkTea';
+    cab.artPaint = next;
+    cab.data = { ...cab.data, artPaint: next };
+    saveState();
+    scheduleLp3dRebuild();
+    notifyStudioUi();
+}
+
 function applyFinish(finish, scope) {
     if (scope === 'floor') {
         let applied = false;
@@ -8688,6 +8736,9 @@ window.onload = () => {
         handleDroppedModelFiles,
         setSelectedCabinetStyle,
         setSelectedCabinetLed,
+        setSelectedRailColor,
+        setSelectedFeatureStyle,
+        setSelectedArtPaint,
         getSelectedCabinetStyle: () => {
             const cab = placedCabinets.find((c) => c.id === selectedCabId);
             return cab ? resolveCabinetStyle(cab) : 'champagne';
@@ -8699,6 +8750,25 @@ window.onload = () => {
         isSelectedSystemCabinet: () => {
             const cab = placedCabinets.find((c) => c.id === selectedCabId);
             return !!(cab && isSystemCabinetName(cab.data?.name, cab.data?.group));
+        },
+        getSelectedRailColor: () => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            return cab?.railColor || cab?.data?.railColor || 'white';
+        },
+        getSelectedFeatureStyle: () => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            return cab?.featureStyle || cab?.data?.featureStyle || '';
+        },
+        getSelectedArtPaint: () => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            return cab?.artPaint || cab?.data?.artPaint || 'artMilkTea';
+        },
+        getSelectedFeatureKind: () => {
+            const cab = placedCabinets.find((c) => c.id === selectedCabId);
+            const name = String(cab?.data?.name || '');
+            if (/吊圖軌/.test(name)) return 'rail';
+            if (/沙發背牆|藝術塗料造型牆/.test(name)) return 'feature';
+            return '';
         },
         setHqLighting: (on) => {
             hqLighting = !!on;

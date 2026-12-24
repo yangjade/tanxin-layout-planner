@@ -12,9 +12,10 @@ import {
     makeBrassMaterial,
     makePlasterMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=30';
-import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=30';
-import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=30';
+    makeArtPaintMaterial,
+} from './LP_3D_materials.js?v=31';
+import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=31';
+import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=31';
 
 /** @typedef {'wardrobe'|'tvCabinet'|'tv'|'kitchen'|'cooktop'|'bed'|'sofa'|'desk'|'toilet'|'basin'|'bathtub'|'shower'|'bathroom'|'fridge'|'washer'|'appliance'|'cabinet'|'door'|'window'|'wallSegment'|'rug'|'chair'|'light'|'switch'|'outlet'|'fan'|'stairs'|'column'|'plant'|'floorLamp'|'pendantLight'|'ceilingLight'|'trackLight'|'wallLight'|'wallAc'|'rangeHood'|'vanityDresser'|'mirror'|'wallArt'|'slatScreen'|'glassCabinet'|'roundTable'|'nestedTable'|'stackedWasher'|'officeChair'|'bench'|'ottoman'|'dishwasher'|'oven'|'microwave'|'waterDispenser'|'dehumidifier'|'robotVac'|'dryer'|'towelRack'|'laundrySink'|'coatRack'|'monitor'|'wallTv'|'wallCabinet'|'bookshelf'|'shoeCabinet'|'benchCabinet'|'dresser'|'nightstand'|'tvFeatureWall'|'floatingTvConsole'|'floatingShoe'|'mirrorSideboard'|'glassScreen'|'frostedSlider'|'stoneCoffee'|'boxLight'|'partition'|'curvedCorner'|'curvedAccent'|'archway'|'curvedColumn'|'curvedHalfWall'|'ceilingBeam'} FixtureDisplayCategory */
 
@@ -127,6 +128,9 @@ export function resolveFixtureDisplayCategory(cab, kind) {
     if (/收納茶几/.test(hay)) return 'stoneCoffee';
     if (/盒燈/.test(hay)) return 'boxLight';
     if (/木格柵|屏風/.test(hay)) return 'slatScreen';
+    if (/吊圖軌/.test(hay)) return 'pictureRail';
+    if (/沙發背牆/.test(hay)) return 'sofaFeatureWall';
+    if (/藝術塗料造型牆/.test(hay)) return 'artFeatureWall';
     if (/玻璃展示/.test(hay)) return 'glassCabinet';
     if (/盆栽/.test(hay)) return 'plant';
     if (/落地燈/.test(hay)) return 'floorLamp';
@@ -201,6 +205,7 @@ export function resolveFixtureDisplayHeightCm(category, cab, defaultCabinetH) {
     if (custom > 0) return custom;
     const name = String(cab?.data?.name || '');
     if (/頂天/.test(name)) return 240;
+    if (/^餐邊櫃$|^餐邊電器櫃$|電器櫃/.test(name) && !/茶鏡/.test(name)) return 180;
     if (/吊櫃/.test(name)) return 72;
     if (/高櫃/.test(name)) return 210;
     if (/矮櫃/.test(name)) return 76;
@@ -239,6 +244,9 @@ export function resolveFixtureDisplayHeightCm(category, cab, defaultCabinetH) {
         case 'wallArt': return 64;
         case 'slatScreen': return 240;
         case 'glassCabinet': return 200;
+        case 'pictureRail': return 240;
+        case 'sofaFeatureWall': return 270;
+        case 'artFeatureWall': return 270;
         case 'nestedTable': return 42;
         case 'stackedWasher': return 180;
         case 'officeChair': return 108;
@@ -305,6 +313,7 @@ export function resolveFixtureMountBaseCm(category, cab, heightCm, wallHeightCm)
     if (Number.isFinite(Number(cab?.data?.elevationCm))) {
         return Math.max(0, Number(cab.data.elevationCm));
     }
+    if (category === 'pictureRail') return Math.max(0, wallH - heightCm);
     if (CEILING_MOUNT.has(category)) return Math.max(0, wallH - heightCm - 2);
     if (category === 'wallAc') return 210;
     if (category === 'rangeHood') return 160;
@@ -343,23 +352,67 @@ function addBoxAt(group, THREE, w, h, d, material, x, y, z) {
 }
 
 function addHandle(group, THREE, x, y, z, vertical = true, style = 'champagne') {
-    if (style === 'push') return null;
-    const long = style === 'black' || style === 'champagne';
-    const mat = style === 'black'
+    if (style === 'push') {
+        const groove = enableShadow(new THREE.Mesh(
+            new THREE.BoxGeometry(vertical ? 1.1 : 16, vertical ? 18 : 1.1, 0.7),
+            makePbrMaterial(THREE, { color: 0x1a1d22, roughness: 0.42, metalness: 0.55 }),
+        ));
+        groove.position.set(x, y, z);
+        groove.userData.lp3dHandle = true;
+        group.add(groove);
+        return groove;
+    }
+    const long = style === 'black' || style === 'champagne' || style === 'steel' || style === 'glass';
+    const mat = style === 'black' || style === 'glass'
         ? makeMetalMaterial(THREE, 0x1f1f22)
-        : makeBrassMaterial(THREE);
+        : style === 'steel'
+            ? makeMetalMaterial(THREE, 0xc5c9ce)
+            : makeBrassMaterial(THREE);
     const handle = enableShadow(new THREE.Mesh(
         new THREE.BoxGeometry(
             vertical ? (long ? 1.15 : 1.35) : (long ? 14.5 : 8.4),
             vertical ? (long ? 22 : 16) : 1.15,
-            1.55,
+            1.35,
         ),
         mat,
     ));
     handle.position.set(x, y, z);
     handle.userData.lp3dHandle = true;
     group.add(handle);
+    const postSpan = vertical ? 7.2 : 5.2;
+    [-1, 1].forEach((side) => {
+        const post = enableShadow(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 1.15), mat));
+        post.position.set(
+            vertical ? x : x + side * postSpan,
+            vertical ? y + side * postSpan : y,
+            z - 0.85,
+        );
+        post.userData.lp3dHandle = true;
+        group.add(post);
+    });
     return handle;
+}
+
+function doorCountForWidth(w) {
+    if (w <= 60) return 1;
+    if (w <= 120) return 2;
+    if (w <= 180) return 3;
+    return 4;
+}
+
+function makeCabinetGlassMaterial(THREE) {
+    const mat = new THREE.MeshPhysicalMaterial({
+        color: 0x8ea39a,
+        roughness: 0.08,
+        metalness: 0.06,
+        clearcoat: 0.82,
+        clearcoatRoughness: 0.1,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        envMapIntensity: 1.15,
+    });
+    return mat;
 }
 
 function addCylinder(group, THREE, rTop, rBot, h, material, x, y, z) {
@@ -464,6 +517,7 @@ const CONTACT_SHADOW_SKIP = new Set([
     'door', 'window', 'light', 'switch', 'outlet', 'rug', 'fan', 'wallSegment',
     'ceilingLight', 'pendantLight', 'trackLight', 'wallLight', 'wallAc', 'rangeHood',
     'wallArt', 'wallTv', 'wallCabinet', 'towelRack', 'boxLight',
+    'pictureRail', 'sofaFeatureWall', 'artFeatureWall',
 ]);
 
 function attachFurnitureContactShadow(THREE, group, fix) {
@@ -519,184 +573,209 @@ function addCabinetLedStrips(group, THREE, w, h, d, base, toeH, bodyH) {
 }
 
 function addPaneledCabinet(group, THREE, w, h, d, base, opts = {}) {
-    const toeH = 5;
+    const toeH = (opts.floating || opts.noToe) ? 0 : 9;
     const topH = opts.counter ? 3.2 : 2.4;
     const bodyH = Math.max(12, h - toeH - topH);
     const finish = opts.finish || 'oak';
     const style = opts.cabinetStyle || 'champagne';
     const carcassMat = makeWoodMaterial(THREE, false, finish === 'oak' ? 'walnut' : finish);
     const doorMat = makeWoodMaterial(THREE, true, finish);
-    const reveal = makePbrMaterial(THREE, { color: 0x2a211c, roughness: 0.82, metalness: 0.02 });
+    const reveal = makePbrMaterial(THREE, { color: 0x241c18, roughness: 0.86, metalness: 0.02 });
     const carcassD = Math.max(8, d - 2.4);
-    // 玻璃櫃後緣內縮，貼牆時背板與側板都不跟牆面共面
     const glassWallClear = 0.8;
     const carcassZ = style === 'glass'
         ? (-d / 2 + glassWallClear) + carcassD / 2
         : -0.35;
     const carcassFront = carcassZ + carcassD / 2;
     const carcassRear = carcassZ - carcassD / 2;
-    // 5 cm 踢腳內縮，避免與門片共面閃爍
-    const toe = addBox(group, THREE, Math.max(8, w - 4), toeH, Math.max(6, carcassD - 5), reveal, base, carcassZ - 2.2);
-    toe.userData.lp3dCabinetBody = true;
-    const glassCarcassGap = 0.5;
-    if (style === 'glass') {
-        const sideT = 1.8;
-        const backT = 1.6;
-        // 背板再內縮，避免與側板後緣、底板、牆面共面閃爍
-        const backInset = 1.0;
-        const backZ = carcassRear + backInset + backT / 2;
-        const carcassH = Math.max(8, bodyH - glassCarcassGap);
-        const back = addBox(group, THREE, w - sideT * 2 - 0.8, carcassH - 1.0, backT, carcassMat, base + toeH + 0.5, backZ);
-        back.userData.lp3dCabinetBody = true;
-        back.userData.lp3dCabinetBack = true;
-        const left = addBoxAt(group, THREE, sideT, carcassH, carcassD, carcassMat, -w / 2 + sideT / 2, base + toeH, carcassZ);
-        left.userData.lp3dCabinetBody = true;
-        const right = addBoxAt(group, THREE, sideT, carcassH, carcassD, carcassMat, w / 2 - sideT / 2, base + toeH, carcassZ);
-        right.userData.lp3dCabinetBody = true;
-        const backFront = backZ + backT / 2;
-        const bottomRear = backFront + 0.8;
-        const bottomFront = carcassFront - 1.2;
-        const bottomD = Math.max(6, bottomFront - bottomRear);
-        const bottomZ = (bottomFront + bottomRear) / 2;
-        const bottom = addBox(group, THREE, w - sideT * 2 - 1.0, 1.6, bottomD, carcassMat, base + toeH + 0.3, bottomZ);
-        bottom.userData.lp3dCabinetBody = true;
-    } else {
-        const carcass = addBox(group, THREE, w, bodyH, carcassD, carcassMat, base + toeH, carcassZ);
-        carcass.userData.lp3dCabinetBody = true;
+    if (!opts.floating && !opts.noToe) {
+        const toe = addBox(group, THREE, Math.max(8, w - 7), toeH, Math.max(6, carcassD - 7), reveal, base, carcassZ - 3.2);
+        toe.userData.lp3dCabinetBody = true;
+    } else if (opts.floating) {
+        const glow = makePbrMaterial(THREE, {
+            color: 0xffe2b0, roughness: 0.3, emissive: 0xffc078, emissiveIntensity: 1.4,
+        });
+        addBox(group, THREE, w - 10, 1.0, 1.4, glow, base + 1.2, d / 2 - 4);
+    }
+    const sideT = 1.8;
+    const backT = 1.6;
+    const backInset = 1.0;
+    const backZ = carcassRear + backInset + backT / 2;
+    const carcassH = Math.max(8, bodyH - 0.5);
+    const back = addBox(group, THREE, w - sideT * 2 - 0.8, carcassH - 1.0, backT, carcassMat, base + toeH + 0.5, backZ);
+    back.userData.lp3dCabinetBody = true;
+    back.userData.lp3dCabinetBack = true;
+    const left = addBoxAt(group, THREE, sideT, carcassH, carcassD, carcassMat, -w / 2 + sideT / 2, base + toeH, carcassZ);
+    left.userData.lp3dCabinetBody = true;
+    const right = addBoxAt(group, THREE, sideT, carcassH, carcassD, carcassMat, w / 2 - sideT / 2, base + toeH, carcassZ);
+    right.userData.lp3dCabinetBody = true;
+    const backFront = backZ + backT / 2;
+    const bottomRear = backFront + 0.8;
+    const bottomFront = carcassFront - 1.2;
+    const bottomD = Math.max(6, bottomFront - bottomRear);
+    const bottomZ = (bottomFront + bottomRear) / 2;
+    const bottom = addBox(group, THREE, w - sideT * 2 - 1.0, 1.6, bottomD, carcassMat, base + toeH + 0.3, bottomZ);
+    bottom.userData.lp3dCabinetBody = true;
+    if (h > 170) {
+        const crownDepth = style === 'glass' ? Math.max(8, d - 2.2) : Math.max(8, d - 1.2);
+        const crownZ = style === 'glass' ? (-d / 2 + 0.8) + crownDepth / 2 : 0;
+        const crown = addBox(group, THREE, w + 0.6, 1.2, crownDepth, reveal, base + h - 1.2, crownZ);
+        crown.userData.lp3dCabinetTop = true;
     }
     const topDepth = style === 'glass' ? Math.max(8, d - 1.6) : d + (opts.overhang || 1.6);
     const topZ = style === 'glass' ? (-d / 2 + glassWallClear) + topDepth / 2 : 0;
     const top = addBox(
-        group,
-        THREE,
-        w + (opts.overhang || 1.6),
-        topH,
-        topDepth,
-        opts.counterMat || makeWoodMaterial(THREE, true),
-        base + toeH + bodyH,
-        topZ,
+        group, THREE, w + (opts.overhang || 1.6), topH, topDepth,
+        opts.counterMat || makeWoodMaterial(THREE, true, finish),
+        base + toeH + bodyH, topZ,
     );
     top.userData.lp3dCabinetTop = true;
 
-    const doorCount = opts.doors ?? (w > 110 ? 3 : w > 68 ? 2 : 1);
-    const gap = 0.25;
+    const doorCount = opts.doors ?? doorCountForWidth(w);
+    const gap = 0.28;
     const doorW = Math.max(8, (w - gap * (doorCount + 1)) / Math.max(doorCount, 1));
-    const doorH = Math.max(8, bodyH - 1.2);
     const doorT = 1.6;
     const doorZ = carcassFront + 0.85 + doorT / 2;
-    const aluminum = makePbrMaterial(THREE, { color: 0x1f2933, roughness: 0.32, metalness: 0.78 });
-    const smoked = makeGlassMaterial(THREE);
-    smoked.color = new THREE.Color(0x9eb0a8);
-    smoked.opacity = 0.26;
-    smoked.roughness = 0.06;
-    smoked.depthWrite = false;
-    smoked.transparent = true;
-    smoked.polygonOffset = true;
-    smoked.polygonOffsetFactor = -1;
-    smoked.polygonOffsetUnits = -1;
-    const shelfMat = makeWoodMaterial(THREE, true, finish);
+    const aluminum = makePbrMaterial(THREE, { color: 0x1c242c, roughness: 0.28, metalness: 0.82 });
+    const smoked = makeCabinetGlassMaterial(THREE);
+    const shelfMat = makeWoodMaterial(THREE, true, finish === 'white' || finish === 'gray' ? 'oak' : finish);
     const glassShelfYs = [];
+    const tallSplit = h > 168 && doorCount > 0 && !opts.drawers;
+    const lowerH = tallSplit ? Math.min(78, bodyH * 0.38) : Math.max(8, bodyH - 1.2);
+    const upperH = tallSplit ? Math.max(8, bodyH - lowerH - gap - 1.2) : 0;
 
+    const addSolidDoor = (x, y, dw, dh) => {
+        const panel = addBoxAt(group, THREE, dw, dh, doorT, doorMat, x, y, doorZ);
+        panel.userData.lp3dCabinetDoor = true;
+        const inset = addBoxAt(group, THREE, Math.max(4, dw - 1.6), Math.max(4, dh - 1.6), 0.35, doorMat, x, y + 0.8, doorZ + doorT / 2 + 0.28);
+        inset.userData.lp3dCabinetDoor = true;
+    };
+
+    const addGlassDoor = (x, y, dw, dh) => {
+        const frameT = 2.3;
+        const rail = (yy) => {
+            const mesh = addBoxAt(group, THREE, dw, frameT, doorT, aluminum, x, yy, doorZ);
+            mesh.userData.lp3dCabinetFrame = true;
+        };
+        rail(y);
+        rail(y + dh - frameT);
+        const stileH = Math.max(4, dh - frameT * 2 - 0.8);
+        const stileY = y + frameT + 0.4;
+        const leftStile = addBoxAt(group, THREE, frameT, stileH, doorT, aluminum, x - dw / 2 + frameT / 2, stileY, doorZ);
+        const rightStile = addBoxAt(group, THREE, frameT, stileH, doorT, aluminum, x + dw / 2 - frameT / 2, stileY, doorZ);
+        leftStile.userData.lp3dCabinetFrame = true;
+        rightStile.userData.lp3dCabinetFrame = true;
+        const glassClear = 1.2;
+        const glassT = 0.5;
+        const glass = addBoxAt(
+            group, THREE,
+            Math.max(4, dw - (frameT + glassClear) * 2),
+            Math.max(4, dh - (frameT + glassClear) * 2),
+            glassT, smoked, x, y + frameT + glassClear,
+            doorZ + doorT / 2 + 1.2 + glassT / 2,
+        );
+        glass.userData.lp3dCabinetDoor = true;
+        glass.userData.lp3dGlassPane = true;
+        glass.castShadow = false;
+        glass.renderOrder = 3;
+    };
+
+    const placeHandle = (x, y, dw, index, count, vertical) => {
+        if (style === 'slat') return;
+        const handleX = count === 1 ? x + dw * 0.32 : x + (index < count / 2 ? dw * 0.34 : -dw * 0.34);
+        const glassFront = doorZ + doorT / 2 + 1.2 + 0.5;
+        const handleZ = style === 'glass'
+            ? glassFront + 2.7
+            : doorZ + doorT / 2 + (style === 'push' ? 0.55 : 1.15);
+        addHandle(group, THREE, handleX, y, handleZ, vertical, style === 'glass' ? 'glass' : style);
+    };
+
+    if (style !== 'glass' && doorCount > 0) {
+        const revealZ = doorZ - doorT / 2 - 0.45;
+        const backing = addBox(group, THREE, w - 2.4, Math.max(8, bodyH - 0.6), 0.45, reveal, base + toeH + 0.3, revealZ);
+        backing.userData.lp3dCabinetDoor = true;
+    }
     if (doorCount <= 0) {
-        const shelves = 3;
+        const shelves = Math.max(3, Math.min(5, Math.round(bodyH / 36)));
         for (let i = 1; i <= shelves; i += 1) {
-            addBox(group, THREE, w - 8, 1.5, d - 6, shelfMat, base + toeH + (bodyH * i) / (shelves + 1));
+            const shelfY = base + toeH + (bodyH * i) / (shelves + 1);
+            const shelf = addBox(group, THREE, w - 8, 1.6, Math.max(10, carcassD - 8), shelfMat, shelfY, carcassZ - 0.6);
+            shelf.userData.lp3dGlassShelf = true;
+            glassShelfYs.push(shelfY);
+            addBox(group, THREE, w - 8.4, 0.35, 0.4, carcassMat, shelfY + 1.6, carcassZ + Math.max(10, carcassD - 8) / 2 - 0.8);
+        }
+        addCabinetDecor(group, THREE, w, d, glassShelfYs, carcassZ, false);
+    } else if (opts.drawers && opts.openBay) {
+        const bayW = Math.min(52, Math.max(28, w * 0.3));
+        const sideW = Math.max(18, (w - bayW - gap * 4) / 2);
+        const rows = Math.max(2, Math.min(3, Math.round(bodyH / 16)));
+        const dh = (bodyH - gap * (rows + 1)) / rows;
+        [-1, 1].forEach((side) => {
+            const x = side * (bayW / 2 + gap + sideW / 2);
+            for (let r = 0; r < rows; r += 1) {
+                const y = base + toeH + gap + r * (dh + gap);
+                addSolidDoor(x, y, sideW, dh);
+                placeHandle(x, y + dh * 0.5, sideW, 0, 1, false);
+            }
+        });
+        const bayH = Math.max(10, bodyH - 4);
+        const bayBack = addBox(group, THREE, bayW - 1.2, bayH, 0.8, reveal, base + toeH + 2, carcassFront - 1.6);
+        bayBack.userData.lp3dCabinetDoor = true;
+        addBox(group, THREE, bayW - 4, 1.4, Math.max(8, carcassD - 10), shelfMat, base + toeH + bayH * 0.42, carcassZ - 0.4);
+        const led = makePbrMaterial(THREE, { color: 0xffe2b0, roughness: 0.28, emissive: 0xffc078, emissiveIntensity: 1.7 });
+        addBox(group, THREE, bayW - 6, 0.9, 1.2, led, base + toeH + bayH - 2.2, carcassFront - 2.4);
+        addBox(group, THREE, Math.min(20, bayW - 10), 3.6, 7, makePbrMaterial(THREE, { color: 0x1f2933, roughness: 0.42 }), base + toeH + 4.2, carcassZ + 1.2);
+    } else if (opts.drawers) {
+        const rows = Math.max(2, Math.min(4, Math.round(bodyH / 18)));
+        const dh = (bodyH - gap * (rows + 1)) / rows;
+        for (let r = 0; r < rows; r += 1) {
+            const y = base + toeH + gap + r * (dh + gap);
+            addSolidDoor(0, y, w - gap * 2, dh);
+            placeHandle(0, y + dh * 0.5, w - gap * 2, 0, 1, false);
         }
     } else {
-        for (let i = 0; i < doorCount; i += 1) {
-            const x = -w / 2 + gap + doorW / 2 + i * (doorW + gap);
-            if (style === 'glass') {
-                const frameT = 2.4;
-                const frameY = base + toeH + 0.6;
-                const rail = (yy) => {
-                    const mesh = addBoxAt(group, THREE, doorW, frameT, doorT, aluminum, x, yy, doorZ);
-                    mesh.userData.lp3dCabinetFrame = true;
-                    return mesh;
-                };
-                rail(frameY);
-                rail(frameY + doorH - frameT);
-                const stileH = Math.max(4, doorH - frameT * 2 - 0.8);
-                const stileY = frameY + frameT + 0.4;
-                const leftStile = addBoxAt(group, THREE, frameT, stileH, doorT, aluminum, x - doorW / 2 + frameT / 2, stileY, doorZ);
-                const rightStile = addBoxAt(group, THREE, frameT, stileH, doorT, aluminum, x + doorW / 2 - frameT / 2, stileY, doorZ);
-                leftStile.userData.lp3dCabinetFrame = true;
-                rightStile.userData.lp3dCabinetFrame = true;
-                const glassClear = 1.2;
-                const glassT = 0.5;
-                const glass = addBoxAt(
-                    group,
-                    THREE,
-                    Math.max(4, doorW - (frameT + glassClear) * 2),
-                    Math.max(4, doorH - (frameT + glassClear) * 2),
-                    glassT,
-                    smoked,
-                    x,
-                    frameY + frameT + glassClear,
-                    doorZ + doorT / 2 + 1.2 + glassT / 2,
-                );
-                glass.userData.lp3dCabinetDoor = true;
-                glass.userData.lp3dGlassPane = true;
-                glass.castShadow = false;
-                glass.renderOrder = 3;
-                if (i === 0) {
-                    const backT = 1.6;
-                    const backInset = 1.0;
-                    const backZ = carcassRear + backInset + backT / 2;
-                    const linerT = 0.6;
-                    const linerGap = 1.0;
-                    const linerZ = backZ + backT / 2 + linerGap + linerT / 2;
-                    const liner = makePbrMaterial(THREE, { color: 0x3b2a22, roughness: 0.78, metalness: 0.02 });
-                    addBox(group, THREE, w - 10, bodyH - 8, linerT, liner, base + toeH + 3.2, linerZ);
-                    const shelfLight = makeWoodMaterial(THREE, true, 'oak');
-                    const shelfD = Math.max(12, carcassD - 12);
-                    const shelfZ = carcassZ - 1.2;
-                    const shelfT = 2.2;
-                    [0.34, 0.62].forEach((t) => {
-                        const shelfY = base + toeH + bodyH * t;
-                        glassShelfYs.push(shelfY);
-                        const shelf = addBox(group, THREE, w - 10, shelfT, shelfD, shelfLight, shelfY, shelfZ);
-                        shelf.userData.lp3dGlassShelf = true;
-                    });
-                    addBox(group, THREE, w - 18, 1.2, 1.2, makeMetalMaterial(THREE, 0xc6a15b), base + toeH + bodyH * 0.78, carcassZ + 0.4);
-                    addBox(group, THREE, 10, 14, 8, makePbrMaterial(THREE, { color: 0xd8c2a0, roughness: 0.55 }), glassShelfYs[0] + shelfT + 0.6, carcassZ - 0.4);
-                    addBoxAt(group, THREE, 8, 16, 8, makePbrMaterial(THREE, { color: 0x6b8f71, roughness: 0.7 }), w * 0.22, glassShelfYs[1] + shelfT + 0.6, carcassZ - 0.4);
-                }
-            } else if (style === 'slat') {
-                const backing = addBoxAt(group, THREE, doorW, doorH, 0.7, reveal, x, base + toeH + 0.6, doorZ - 0.35);
-                backing.userData.lp3dCabinetDoor = true;
-                const slatCount = Math.max(5, Math.round(doorW / 4.2));
-                const slatW = Math.max(1.4, (doorW - 1.2) / slatCount - 0.35);
-                for (let s = 0; s < slatCount; s += 1) {
-                    const sx = x - doorW / 2 + 0.7 + slatW / 2 + s * (slatW + 0.35);
-                    const slat = addBoxAt(group, THREE, slatW, doorH - 0.6, 1.15, doorMat, sx, base + toeH + 0.9, doorZ + 0.35);
-                    slat.userData.lp3dCabinetDoor = true;
-                }
-            } else {
-                const panel = addBoxAt(group, THREE, doorW, doorH, doorT, doorMat, x, base + toeH + 0.6, doorZ);
-                panel.userData.lp3dCabinetDoor = true;
-            }
-            const handleX = doorCount === 1
-                ? x + doorW * 0.32
-                : x + (i < doorCount / 2 ? doorW * 0.34 : -doorW * 0.34);
-            if (style !== 'slat') {
-                // 玻璃在鋁框前方，把手再退到玻璃外側，避免與茶玻共面閃爍
-                const glassFront = doorZ + doorT / 2 + 1.2 + 0.5;
-                const handleZ = style === 'glass'
-                    ? glassFront + 1.2 + 1.55 / 2
-                    : doorZ + doorT / 2 + 1.05;
-                addHandle(
-                    group,
-                    THREE,
-                    handleX,
-                    base + toeH + doorH * 0.5,
-                    handleZ,
-                    h > 130,
-                    style === 'glass' ? 'black' : style,
-                );
+        const rows = tallSplit ? 2 : 1;
+        for (let row = 0; row < rows; row += 1) {
+            const dh = row === 0 ? lowerH : upperH;
+            const y = base + toeH + 0.6 + (row === 0 ? 0 : lowerH + gap);
+            for (let i = 0; i < doorCount; i += 1) {
+                const x = -w / 2 + gap + doorW / 2 + i * (doorW + gap);
+                if (style === 'glass') addGlassDoor(x, y, doorW, dh);
+                else if (style === 'slat') {
+                    const backing = addBoxAt(group, THREE, doorW, dh, 0.7, reveal, x, y, doorZ - 0.35);
+                    backing.userData.lp3dCabinetDoor = true;
+                    const slatCount = Math.max(5, Math.round(doorW / 4.2));
+                    const slatW = Math.max(1.4, (doorW - 1.2) / slatCount - 0.35);
+                    for (let s = 0; s < slatCount; s += 1) {
+                        const sx = x - doorW / 2 + 0.7 + slatW / 2 + s * (slatW + 0.35);
+                        const slat = addBoxAt(group, THREE, slatW, dh - 0.6, 1.15, doorMat, sx, y + 0.3, doorZ + 0.35);
+                        slat.userData.lp3dCabinetDoor = true;
+                    }
+                } else addSolidDoor(x, y, doorW, dh);
+                placeHandle(x, y + dh * 0.5, doorW, i, doorCount, dh > 70);
             }
         }
+        if (style === 'glass') {
+            const linerT = 0.6;
+            const linerZ = backZ + backT / 2 + 1.0 + linerT / 2;
+            addBox(group, THREE, w - 10, bodyH - 8, linerT, makePbrMaterial(THREE, { color: 0x3b2a22, roughness: 0.78 }), base + toeH + 3.2, linerZ);
+            const shelfD = Math.max(12, carcassD - 12);
+            const shelfZ = carcassZ - 1.2;
+            const shelfT = 2.2;
+            [0.34, 0.62].forEach((t) => {
+                const shelfY = base + toeH + bodyH * t;
+                glassShelfYs.push(shelfY);
+                const shelf = addBox(group, THREE, w - 10, shelfT, shelfD, shelfMat, shelfY, shelfZ);
+                shelf.userData.lp3dGlassShelf = true;
+                addBox(group, THREE, w - 10.4, 0.4, 0.45, carcassMat, shelfY + shelfT, shelfZ + shelfD / 2 - 0.3);
+            });
+            if (w > 70) {
+                addBoxAt(group, THREE, 1.5, bodyH - 10, shelfD - 1, carcassMat, 0, base + toeH + 3, shelfZ);
+            }
+            addCabinetDecor(group, THREE, w, d, glassShelfYs, carcassZ, /衣/.test(String(opts.name || '')));
+        }
     }
-    if (opts.cabinetLed && style === 'glass') {
+    if (opts.cabinetLed && (style === 'glass' || doorCount <= 0)) {
         addGlassCabinetLedStrips(group, THREE, w, d, glassShelfYs, carcassZ);
     } else if (opts.cabinetLed) {
         addCabinetLedStrips(group, THREE, w, h, d, base, toeH, bodyH);
@@ -704,17 +783,94 @@ function addPaneledCabinet(group, THREE, w, h, d, base, opts = {}) {
     return { toeH, bodyH, topH };
 }
 
+function addCabinetDecor(group, THREE, w, d, shelfYs, carcassZ, wardrobe) {
+    if (!shelfYs.length) return;
+    const shelfT = 2.2;
+    if (wardrobe) {
+        addBox(group, THREE, Math.max(16, w - 22), 1.1, 1.1, makeMetalMaterial(THREE, 0xc5c9ce), shelfYs[shelfYs.length - 1] + 16, carcassZ - 0.2);
+        [-0.22, 0, 0.22].forEach((t, i) => {
+            addBoxAt(group, THREE, 8, 22, 3.2, makePbrMaterial(THREE, { color: i === 1 ? 0xd6c2a8 : 0x8d9aa6, roughness: 0.78 }), t * w, shelfYs[shelfYs.length - 1] - 8, carcassZ - 1.2);
+        });
+        return;
+    }
+    const bookColors = [0x8c4a3a, 0x3f5c6e, 0xc4a574, 0x6b705c];
+    bookColors.forEach((color, i) => {
+        addBoxAt(group, THREE, 2.2, 12 + (i % 2) * 2, 7, makePbrMaterial(THREE, { color, roughness: 0.7 }), -w * 0.28 + i * 2.6, shelfYs[0] + shelfT + 0.4, carcassZ - 1.4);
+    });
+    addCylinder(group, THREE, 3.2, 2.6, 11, makePbrMaterial(THREE, { color: 0xe7e1d6, roughness: 0.42 }), w * 0.22, shelfYs[Math.min(1, shelfYs.length - 1)] + shelfT + 0.4, carcassZ - 1.2);
+    addBoxAt(group, THREE, 10, 6, 8, makePbrMaterial(THREE, { color: 0xd9c7a4, roughness: 0.66 }), w * 0.08, shelfYs[0] + shelfT + 0.4, carcassZ - 1.6);
+}
+
+function buildShoeCabinet(group, THREE, w, h, d, base, fix, itemName) {
+    const finish = fix.finish || 'oak';
+    const wood = makeWoodMaterial(THREE, true, finish);
+    const reveal = makePbrMaterial(THREE, { color: 0x241c18, roughness: 0.86 });
+    const led = makePbrMaterial(THREE, { color: 0xffe2b0, roughness: 0.28, emissive: 0xffc078, emissiveIntensity: 1.5 });
+    const floatH = 12;
+    addBox(group, THREE, w - 8, 1.1, 1.3, led, base + 2.2, d / 2 - 4);
+    addBox(group, THREE, w - 6, 2.2, d - 4, reveal, base + floatH, -0.4);
+    const nicheH = Math.max(16, h * 0.22);
+    const upperH = Math.max(28, h - floatH - nicheH - 8);
+    addPaneledCabinet(group, THREE, w, upperH, d, base + floatH + nicheH, {
+        finish,
+        cabinetStyle: fix.cabinetStyle,
+        cabinetLed: false,
+        name: itemName,
+        noToe: true,
+    });
+    addBox(group, THREE, w - 4, nicheH, 1.4, wood, base + floatH + 1, -d / 2 + 1.6);
+    addBoxAt(group, THREE, 1.8, nicheH, d - 3, wood, -w / 2 + 1.2, base + floatH, -0.2);
+    addBoxAt(group, THREE, 1.8, nicheH, d - 3, wood, w / 2 - 1.2, base + floatH, -0.2);
+    addBox(group, THREE, w - 8, 1.4, d - 8, wood, base + floatH + nicheH - 1.6, 0);
+    addBox(group, THREE, w - 12, 1.0, 1.2, led, base + floatH + nicheH - 3.2, d / 2 - 5);
+    addBoxAt(group, THREE, 16, 6, 8, makePbrMaterial(THREE, { color: 0xd6c2a8, roughness: 0.7 }), -w * 0.18, base + 3.2, 2);
+    addBoxAt(group, THREE, 16, 6, 8, makePbrMaterial(THREE, { color: 0x8d9aa6, roughness: 0.7 }), w * 0.16, base + 3.2, 2);
+    if (fix.cabinetLed) {
+        const lamp = new THREE.PointLight(0xffc48a, 0.9, 140, 1.5);
+        lamp.position.set(0, base + floatH + nicheH * 0.6, 0);
+        lamp.userData.lp3dCabinetLed = true;
+        group.add(lamp);
+    }
+}
+
+function buildSideboardCabinet(group, THREE, w, h, d, base, fix) {
+    const finish = fix.finish || 'oak';
+    const lowerH = Math.max(36, h * 0.46);
+    const nicheH = Math.max(18, h * 0.22);
+    addPaneledCabinet(group, THREE, w, lowerH, d, base, {
+        drawers: true,
+        counter: true,
+        counterMat: makeMarbleMaterial(THREE),
+        finish,
+        cabinetStyle: fix.cabinetStyle === 'glass' ? 'champagne' : (fix.cabinetStyle || 'champagne'),
+        cabinetLed: false,
+    });
+    const wood = makeWoodMaterial(THREE, true, finish);
+    const led = makePbrMaterial(THREE, { color: 0xffe2b0, roughness: 0.28, emissive: 0xffc078, emissiveIntensity: 1.45 });
+    addBox(group, THREE, w - 4, nicheH, 1.4, wood, base + lowerH, -d / 2 + 1.5);
+    addBox(group, THREE, w - 10, 1.0, 1.2, led, base + lowerH + nicheH - 2.4, d / 2 - 4.5);
+    addBoxAt(group, THREE, 8, 5, 0.6, makePbrMaterial(THREE, { color: 0xf8fafc, roughness: 0.4 }), w * 0.28, base + lowerH + 6, -d / 2 + 2.4);
+    const upperH = Math.max(24, h - lowerH - nicheH);
+    addPaneledCabinet(group, THREE, w, upperH, Math.max(24, d - 6), base + lowerH + nicheH, {
+        finish,
+        cabinetStyle: fix.cabinetStyle || 'glass',
+        cabinetLed: fix.cabinetLed !== false,
+        name: '餐邊櫃',
+        noToe: true,
+    });
+}
+
 function addGlassCabinetLedStrips(group, THREE, w, d, shelfYs, carcassZ) {
     const led = makePbrMaterial(THREE, {
         color: 0xffe2b0,
         roughness: 0.22,
         emissive: 0xffc078,
-        emissiveIntensity: 4.2,
+        emissiveIntensity: 6.4,
     });
     led.toneMapped = false;
     shelfYs.forEach((shelfY) => {
         // 燈條完全落在層板下方，前後緣都縮在層板範圍內，避免共面
-        const strip = addBox(group, THREE, w - 16, 1.0, 1.4, led, shelfY - 2.0, carcassZ - 0.4);
+        const strip = addBox(group, THREE, w - 16, 1.1, 1.5, led, shelfY - 2.1, carcassZ - 0.4);
         strip.userData.lp3dCabinetLed = true;
     });
     const lamp = new THREE.PointLight(0xffc48a, 1.35, Math.max(160, d * 4), 1.45);
@@ -757,9 +913,13 @@ const FINISH_TINT_SKIP = new Set([
     'wallAc', 'fan', 'switch', 'outlet', 'toilet', 'basin', 'bathtub', 'shower', 'bathroom',
     'dishwasher', 'oven', 'microwave', 'waterDispenser', 'dehumidifier', 'robotVac', 'dryer',
     'glassScreen', 'frostedSlider', 'glassCabinet', 'boxLight', 'monitor',
+    'pictureRail', 'sofaFeatureWall', 'artFeatureWall',
 ]);
 
-const WALL_SPECIAL_FINISH = new Set(['art', 'plaster', 'microcement', 'travertine', 'slat', 'warm', 'stone']);
+const WALL_SPECIAL_FINISH = new Set([
+    'art', 'plaster', 'microcement', 'travertine', 'slat', 'warm', 'stone',
+    'artMilkTea', 'artConcrete', 'artMicro', 'artSage', 'artMist',
+]);
 
 export function fixtureFinishTintAllowed(displayCategory, finish) {
     return !!finish && !FINISH_TINT_SKIP.has(displayCategory || '') && !WALL_SPECIAL_FINISH.has(finish);
@@ -874,6 +1034,140 @@ function buildSakuraE3625A(group, THREE, w, h, d, base) {
     addBox(group, THREE, w - 2, 5.5, 1.6, steel, base + h - 6, d / 2 - 0.1);
     addBox(group, THREE, w * 0.42, 1.1, 1.2, dark, base + h - 3.2, d / 2 + 0.5);
     addBoxAt(group, THREE, 2.2, 2.2, 0.6, led, w / 2 - 6, base + h - 3.4, d / 2 + 0.7);
+}
+
+function defaultFeatureStyle(name, explicit) {
+    if (explicit) return explicit;
+    const n = String(name || '');
+    if (/法式|線板/.test(n)) return 'french';
+    if (/木皮|鍍鈦|金屬收邊/.test(n)) return 'veneer';
+    if (/半腰|護牆/.test(n)) return 'wainscot';
+    if (/藝術塗料造型牆/.test(n)) return 'artPanel';
+    return 'artSlat';
+}
+
+function buildPictureRail(group, THREE, w, h, d, base, fix) {
+    const color = fix.railColor || 'white';
+    const metal = color === 'black'
+        ? makeMetalMaterial(THREE, 0x2a2d31)
+        : color === 'champagne'
+            ? makeBrassMaterial(THREE)
+            : makeMetalMaterial(THREE, 0xf4f1ea);
+    const wire = makeMetalMaterial(THREE, 0xc5c9ce);
+    const railH = 2.2;
+    const railD = Math.max(1.6, Math.min(2.4, d * 0.45));
+    const railY = base + h - railH;
+    addBox(group, THREE, w, railH, railD, metal, railY, 0);
+    addBox(group, THREE, 1.4, railH + 0.6, railD + 0.4, metal, railY - 0.3, 0);
+    addBoxAt(group, THREE, 1.6, railH + 0.4, railD + 0.3, metal, -w / 2 + 0.8, railY - 0.2, 0);
+    addBoxAt(group, THREE, 1.6, railH + 0.4, railD + 0.3, metal, w / 2 - 0.8, railY - 0.2, 0);
+    const drops = w > 160 ? [-0.32, 0, 0.32] : [-0.28, 0.28];
+    const hangY = base + Math.max(36, h * 0.42);
+    drops.forEach((t) => {
+        const x = t * w;
+        const wireH = Math.max(24, h - railH - 8);
+        addCylinder(group, THREE, 0.32, 0.32, wireH, wire, x, base + 8, d / 2 + 1.1);
+        addBoxAt(group, THREE, 1.8, 1.2, 1.2, metal, x, railY - 1.5, d / 2 + 0.8);
+        addBoxAt(group, THREE, 2.4, 3.2, 0.9, metal, x, hangY + 30, d / 2 + 1.2);
+        addBoxAt(group, THREE, 0.9, 2.0, 2.0, metal, x, hangY + 28.4, d / 2 + 1.8);
+    });
+    const art = makePbrMaterial(THREE, { color: 0xd7c4a4, roughness: 0.62 });
+    const frame = makeWoodMaterial(THREE, false, 'walnut');
+    addBoxAt(group, THREE, Math.min(46, w * 0.24), 34, 1.5, frame, 0, hangY, d / 2 + 2.2);
+    addBoxAt(group, THREE, Math.min(40, w * 0.2), 28, 0.6, art, 0, hangY + 3, d / 2 + 3.0);
+}
+
+function buildSofaFeatureWall(group, THREE, w, h, d, base, fix, itemName) {
+    const style = defaultFeatureStyle(itemName, fix.featureStyle);
+    const paint = makeArtPaintMaterial(THREE, fix.artPaint || 'artMilkTea');
+    const cream = makePbrMaterial(THREE, { color: 0xf3efe6, roughness: 0.58, metalness: 0.02 });
+    const milk = makePbrMaterial(THREE, { color: 0xe7d7c4, roughness: 0.56, metalness: 0.02 });
+    const oak = makeWoodMaterial(THREE, true, 'oak');
+    const walnut = makeWoodMaterial(THREE, false, 'walnut');
+    const titanium = makeMetalMaterial(THREE, 0xc6b48a);
+    const blackTi = makeMetalMaterial(THREE, 0x2c3136);
+    const glow = makePbrMaterial(THREE, {
+        color: 0xffe2b0,
+        roughness: 0.34,
+        emissive: 0xffc078,
+        emissiveIntensity: 1.15,
+    });
+    const depth = Math.max(4, Math.min(8, d));
+    const faceZ = depth * 0.18;
+    addBox(group, THREE, w, h, Math.max(2.4, depth * 0.55), paint, base, -depth * 0.12);
+
+    if (style === 'artPanel') {
+        addBox(group, THREE, w - 8, h - 10, 0.7, paint, base + 5, faceZ);
+        addBox(group, THREE, w - 16, 1.1, 1.2, glow, base + 3.2, faceZ + 0.8);
+        addBox(group, THREE, w - 16, 1.1, 1.2, glow, base + h - 5.2, faceZ + 0.8);
+        return;
+    }
+
+    if (style === 'french') {
+        addBox(group, THREE, w - 4, h - 4, 0.6, cream, base + 2, faceZ);
+        const frames = [
+            [-w * 0.24, w * 0.42],
+            [w * 0.24, w * 0.42],
+        ];
+        frames.forEach(([cx, fw]) => {
+            const fh = h * 0.72;
+            const fy = base + h * 0.14;
+            addBoxAt(group, THREE, fw, 2.2, 1.1, milk, cx, fy + fh - 2.2, faceZ + 0.7);
+            addBoxAt(group, THREE, fw, 2.2, 1.1, milk, cx, fy, faceZ + 0.7);
+            addBoxAt(group, THREE, 2.2, fh, 1.1, milk, cx - fw / 2 + 1.1, fy, faceZ + 0.7);
+            addBoxAt(group, THREE, 2.2, fh, 1.1, milk, cx + fw / 2 - 1.1, fy, faceZ + 0.7);
+            addBoxAt(group, THREE, fw - 10, 1.4, 0.8, cream, cx, fy + fh * 0.5, faceZ + 1.15);
+        });
+        addBox(group, THREE, w - 10, 2.4, 1.2, milk, base + h - 6, faceZ + 0.55);
+        addBox(group, THREE, w - 10, 2.4, 1.2, milk, base + 3.2, faceZ + 0.55);
+        return;
+    }
+
+    if (style === 'veneer') {
+        const panelW = (w - 10) / 3;
+        for (let i = 0; i < 3; i += 1) {
+            const x = -w / 2 + 5 + panelW / 2 + i * panelW;
+            addBoxAt(group, THREE, panelW - 1.4, h - 8, 0.8, i === 1 ? walnut : oak, x, base + 4, faceZ);
+        }
+        [-1, 1].forEach((side) => {
+            addBoxAt(group, THREE, 1.1, h - 10, 1.0, side < 0 ? titanium : blackTi, side * (w / 2 - 3.2), base + 5, faceZ + 0.7);
+        });
+        addBoxAt(group, THREE, 1.0, h - 12, 0.9, titanium, -panelW / 2, base + 6, faceZ + 0.85);
+        addBoxAt(group, THREE, 1.0, h - 12, 0.9, titanium, panelW / 2, base + 6, faceZ + 0.85);
+        addBox(group, THREE, w - 12, 1.1, 1.2, glow, base + h - 4.4, faceZ + 1.0);
+        addBox(group, THREE, w - 12, 1.1, 1.2, glow, base + 2.4, faceZ + 1.0);
+        return;
+    }
+
+    if (style === 'wainscot') {
+        const dado = Math.min(118, h * 0.42);
+        addBox(group, THREE, w - 6, h - dado - 6, 0.7, paint, base + dado + 3, faceZ);
+        addBox(group, THREE, w - 4, dado, 0.8, oak, base + 2, faceZ + 0.15);
+        const count = Math.max(8, Math.floor((w - 16) / 7.2));
+        const slatW = 2.4;
+        const gap = ((w - 16) - count * slatW) / Math.max(1, count - 1);
+        for (let i = 0; i < count; i += 1) {
+            const x = -w / 2 + 8 + slatW / 2 + i * (slatW + gap);
+            addBoxAt(group, THREE, slatW, dado - 8, 1.3, walnut, x, base + 6, faceZ + 0.85);
+        }
+        addBox(group, THREE, w - 6, 2.2, 1.4, oak, base + dado, faceZ + 0.7);
+        addCylinder(group, THREE, 8, 8, 2.2, oak, -w / 2 + 10, base + dado - 2, faceZ + 0.4);
+        addCylinder(group, THREE, 8, 8, 2.2, oak, w / 2 - 10, base + dado - 2, faceZ + 0.4);
+        addBox(group, THREE, w - 14, 1.1, 1.2, glow, base + dado + 2.6, faceZ + 1.05);
+        return;
+    }
+
+    const slatZone = Math.min(w * 0.34, 110);
+    addBox(group, THREE, w - slatZone - 8, h - 10, 0.7, paint, base + 5, faceZ);
+    addBoxAt(group, THREE, slatZone - 4, h - 8, 0.7, walnut, -w / 2 + slatZone / 2 + 2, base + 4, faceZ + 0.1);
+    const slatCount = Math.max(6, Math.floor((slatZone - 10) / 6.4));
+    for (let i = 0; i < slatCount; i += 1) {
+        const x = -w / 2 + 8 + i * 6.4;
+        addBoxAt(group, THREE, 2.6, h - 14, 1.35, oak, x, base + 7, faceZ + 0.9);
+    }
+    addBoxAt(group, THREE, 1.2, h - 16, 1.2, glow, -w / 2 + slatZone + 1.5, base + 8, faceZ + 1.05);
+    addBox(group, THREE, w - 14, 1.1, 1.2, glow, base + h - 4.6, faceZ + 1.0);
+    addBox(group, THREE, w - 14, 1.1, 1.2, glow, base + 2.6, faceZ + 1.0);
 }
 
 function buildFixtureModelGroup(THREE, fix) {
@@ -1176,13 +1470,15 @@ function buildFixtureModelGroup(THREE, fix) {
 
     if (cat === 'tvCabinet') {
         addPaneledCabinet(group, THREE, w, h, d, base, {
-            doors: w > 120 ? 3 : 2,
+            drawers: true,
+            openBay: true,
             counter: true,
             overhang: 2.2,
             finish: fix.finish || 'oak',
             counterMat: makeMarbleMaterial(THREE),
-            cabinetStyle: fix.cabinetStyle,
-            cabinetLed: fix.cabinetLed,
+            cabinetStyle: fix.cabinetStyle === 'glass' ? 'champagne' : fix.cabinetStyle,
+            cabinetLed: false,
+            floating: /懸浮/.test(itemName),
         });
         const tvW = Math.min(Math.max(72, w * 0.7), 148);
         const tvH = 62;
@@ -1219,12 +1515,13 @@ function buildFixtureModelGroup(THREE, fix) {
         const tall = h > 160 || cat === 'wardrobe';
         const sliding = /推拉/.test(itemName);
         addPaneledCabinet(group, THREE, w, h, d, base, {
-            doors: sliding ? 2 : (w > 100 ? 3 : 2),
+            doors: sliding ? 2 : undefined,
             counter: !tall,
             overhang: tall ? 1.2 : 2,
             finish: fix.finish || 'oak',
             cabinetStyle: fix.cabinetStyle,
             cabinetLed: fix.cabinetLed,
+            name: itemName,
         });
         if (sliding) {
             const rail = makeMetalMaterial(THREE, 0x8b949c);
@@ -1256,7 +1553,7 @@ function buildFixtureModelGroup(THREE, fix) {
             : makeMarbleMaterial(THREE);
         if (fix.counterFinish === 'gray') counter.color = new THREE.Color(0xd5d1cb);
         addPaneledCabinet(group, THREE, w, h, d, base, {
-            doors: w > 90 ? 3 : 2,
+            doors: doorCountForWidth(w),
             counter: true,
             overhang: 2.8,
             finish: fix.finish || 'oak',
@@ -1889,12 +2186,12 @@ function buildFixtureModelGroup(THREE, fix) {
 
     if (cat === 'glassCabinet') {
         addPaneledCabinet(group, THREE, w, h, d, base, {
-            doors: w > 100 ? 2 : 1,
             counter: false,
             overhang: 1.2,
             finish: fix.finish || 'oak',
             cabinetStyle: fix.cabinetStyle || 'glass',
             cabinetLed: fix.cabinetLed !== false,
+            name: itemName,
         });
         return group;
     }
@@ -2030,21 +2327,42 @@ function buildFixtureModelGroup(THREE, fix) {
         return group;
     }
 
-    if (cat === 'wallCabinet' || cat === 'shoeCabinet' || cat === 'bookshelf' || cat === 'dresser' || cat === 'nightstand') {
+    if (cat === 'pictureRail') {
+        buildPictureRail(group, THREE, w, h, d, base, fix);
+        return group;
+    }
+
+    if (cat === 'sofaFeatureWall' || cat === 'artFeatureWall') {
+        buildSofaFeatureWall(group, THREE, w, h, d, base, fix, itemName);
+        return group;
+    }
+
+    if (cat === 'shoeCabinet') {
+        buildShoeCabinet(group, THREE, w, h, d, base, fix, itemName);
+        return group;
+    }
+
+    if (cat === 'wallCabinet' || cat === 'bookshelf' || cat === 'dresser' || cat === 'nightstand') {
         const tall = cat === 'bookshelf' || h > 140;
         addPaneledCabinet(group, THREE, w, h, d, base, {
-            doors: cat === 'bookshelf' ? 0 : (w > 90 ? 2 : 1),
+            doors: cat === 'bookshelf' ? 0 : undefined,
             counter: !tall,
             overhang: 1.4,
             finish: fix.finish || 'oak',
             cabinetStyle: fix.cabinetStyle,
             cabinetLed: fix.cabinetLed,
+            name: itemName,
         });
         return group;
     }
 
+    if (/餐邊|電器櫃/.test(itemName)) {
+        buildSideboardCabinet(group, THREE, w, h, d, base, fix);
+        return group;
+    }
+
     addPaneledCabinet(group, THREE, w, h, d, base, {
-        doors: w > 90 ? 2 : 1,
+        doors: doorCountForWidth(w),
         counter: h < 120,
         overhang: 1.6,
         finish: fix.finish || 'oak',

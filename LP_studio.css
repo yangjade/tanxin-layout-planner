@@ -1142,6 +1142,9 @@ body.ux-wall-draw #canvas-wrapper {
 }
 
 #ux-wall-thickness-presets[hidden] { display: none !important; }
+#ux-rail-block[hidden],
+#ux-feature-block[hidden],
+#ux-cabinet-style-block[hidden] { display: none !important; }
 
 .ux-wall-preset-grid {
     display: grid;

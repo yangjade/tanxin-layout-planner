@@ -153,6 +153,11 @@ export const WALL_FINISHES = {
     warm: { id: 'warm', label: '奶茶牆', color: 0xe7d7c5 },
     gray: { id: 'gray', label: '淺灰牆', color: 0xd5d8dc },
     sage: { id: 'sage', label: '鼠尾草', color: 0xd5ddd4 },
+    artMilkTea: { id: 'artMilkTea', label: '奶茶司曼特', color: 0xd9c3a4 },
+    artConcrete: { id: 'artConcrete', label: '清水模灰泥', color: 0xc5c2bb },
+    artMicro: { id: 'artMicro', label: '微水泥暖白', color: 0xefe8dc },
+    artSage: { id: 'artSage', label: '莫蘭迪灰綠', color: 0xc5cfc4 },
+    artMist: { id: 'artMist', label: '霧灰藍藝術塗料', color: 0xc5ced4 },
 };
 
 export const COUNTER_FINISHES = {
@@ -377,6 +382,10 @@ export const FIXTURE_FINISH_COLORS = {
     walnut: { fabric: 0x6b4226, fabricAccent: 0x8a5a32, wood: 0x6b4226, plan: '#6b4226', planStroke: '#3f2414', planAccent: '#8a5a32' },
     white: { fabric: 0xf4f1ea, fabricAccent: 0xffffff, wood: 0xf4f1ea, plan: '#f4f1ea', planStroke: '#94a3b8', planAccent: '#ffffff' },
     gray: { fabric: 0x9ca3af, fabricAccent: 0xc5cad1, wood: 0xb8bec6, plan: '#9ca3af', planStroke: '#4b5563', planAccent: '#d1d5db' },
+    whiteOak: { fabric: 0xe6d3b4, fabricAccent: 0xf3e6d2, wood: 0xe6d3b4, plan: '#e6d3b4', planStroke: '#a4845c', planAccent: '#f3e6d2' },
+    milkTea: { fabric: 0xe4d3c0, fabricAccent: 0xf0e2d2, wood: 0xe4d3c0, plan: '#e4d3c0', planStroke: '#a89078', planAccent: '#f0e2d2' },
+    morandi: { fabric: 0xc5cfc4, fabricAccent: 0xdce4db, wood: 0xc5cfc4, plan: '#c5cfc4', planStroke: '#7d8b80', planAccent: '#dce4db' },
+    charcoal: { fabric: 0x5c6166, fabricAccent: 0x8d9298, wood: 0x5c6166, plan: '#5c6166', planStroke: '#2f3438', planAccent: '#8d9298' },
 };
 
 export function fixtureFinishPalette(finish) {

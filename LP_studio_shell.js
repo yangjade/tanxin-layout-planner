@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=30';
-import { openPhotorealStudio } from './LP_photoreal.js?v=30';
+} from './LP_studio_ui.js?v=31';
+import { openPhotorealStudio } from './LP_photoreal.js?v=31';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=30';
-import { isCurvedWallName } from './LP_curved_walls.js?v=30';
+} from './LP_designpro.js?v=31';
+import { isCurvedWallName } from './LP_curved_walls.js?v=31';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -488,6 +488,10 @@ function syncInspectorFromSelection() {
         if (wallPresetsEmpty) wallPresetsEmpty.hidden = true;
         const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
         if (curvedFinishes) curvedFinishes.hidden = true;
+        const railBlockEmpty = document.getElementById('ux-rail-block');
+        const featureBlockEmpty = document.getElementById('ux-feature-block');
+        if (railBlockEmpty) railBlockEmpty.hidden = true;
+        if (featureBlockEmpty) featureBlockEmpty.hidden = true;
         const beamOptsEmpty = document.getElementById('ux-beam-options');
         if (beamOptsEmpty) beamOptsEmpty.hidden = true;
         syncInspectorChrome();
@@ -580,6 +584,17 @@ function syncInspectorFromSelection() {
         if (styleSel) styleSel.value = api.getSelectedCabinetStyle?.() || 'champagne';
         const led = document.getElementById('ux-cabinet-led');
         if (led) led.checked = !!api.getSelectedCabinetLed?.();
+        const featureKind = api.getSelectedFeatureKind?.() || '';
+        const railBlock = document.getElementById('ux-rail-block');
+        const featureBlock = document.getElementById('ux-feature-block');
+        if (railBlock) railBlock.hidden = featureKind !== 'rail';
+        if (featureBlock) featureBlock.hidden = featureKind !== 'feature';
+        const railSel = document.getElementById('ux-rail-color');
+        if (railSel) railSel.value = api.getSelectedRailColor?.() || 'white';
+        const featureSel = document.getElementById('ux-feature-style');
+        if (featureSel) featureSel.value = api.getSelectedFeatureStyle?.() || (featureKind === 'feature' ? 'artSlat' : 'artSlat');
+        const paintSel = document.getElementById('ux-art-paint');
+        if (paintSel) paintSel.value = api.getSelectedArtPaint?.() || 'artMilkTea';
         document.getElementById('ux-replace-select')?.removeAttribute('hidden');
         document.getElementById('ux-act-mirror')?.removeAttribute('hidden');
         document.getElementById('ux-act-replace')?.removeAttribute('hidden');
@@ -589,6 +604,10 @@ function syncInspectorFromSelection() {
         if (groupRowArea) groupRowArea.hidden = true;
         const curvedFinishes = document.getElementById('ux-curved-wall-finishes');
         if (curvedFinishes) curvedFinishes.hidden = true;
+        const railBlockArea = document.getElementById('ux-rail-block');
+        const featureBlockArea = document.getElementById('ux-feature-block');
+        if (railBlockArea) railBlockArea.hidden = true;
+        if (featureBlockArea) featureBlockArea.hidden = true;
         const beamOptsArea = document.getElementById('ux-beam-options');
         if (beamOptsArea) beamOptsArea.hidden = true;
         const wLabelArea = document.getElementById('ux-dim-w-label');
@@ -1046,6 +1065,15 @@ function bindUi() {
     });
     document.getElementById('ux-cabinet-led')?.addEventListener('change', (e) => {
         studio()?.setSelectedCabinetLed?.(e.target.checked);
+    });
+    document.getElementById('ux-rail-color')?.addEventListener('change', (e) => {
+        studio()?.setSelectedRailColor?.(e.target.value);
+    });
+    document.getElementById('ux-feature-style')?.addEventListener('change', (e) => {
+        studio()?.setSelectedFeatureStyle?.(e.target.value);
+    });
+    document.getElementById('ux-art-paint')?.addEventListener('change', (e) => {
+        studio()?.setSelectedArtPaint?.(e.target.value);
     });
     const bindGlbDrop = (el) => {
         if (!el) return;
