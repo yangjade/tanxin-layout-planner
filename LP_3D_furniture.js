@@ -13,9 +13,9 @@ import {
     makePlasterMaterial,
     makeMarbleMaterial,
     makeArtPaintMaterial,
-} from './LP_3D_materials.js?v=31';
-import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=31';
-import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=31';
+} from './LP_3D_materials.js?v=32';
+import { sanitizeFixtureDisplayName, fixtureFinishPalette } from './LP_designpro.js?v=32';
+import { buildCurvedWallGroup, isCurvedWallName } from './LP_curved_walls.js?v=32';
 
 /** @typedef {'wardrobe'|'tvCabinet'|'tv'|'kitchen'|'cooktop'|'bed'|'sofa'|'desk'|'toilet'|'basin'|'bathtub'|'shower'|'bathroom'|'fridge'|'washer'|'appliance'|'cabinet'|'door'|'window'|'wallSegment'|'rug'|'chair'|'light'|'switch'|'outlet'|'fan'|'stairs'|'column'|'plant'|'floorLamp'|'pendantLight'|'ceilingLight'|'trackLight'|'wallLight'|'wallAc'|'rangeHood'|'vanityDresser'|'mirror'|'wallArt'|'slatScreen'|'glassCabinet'|'roundTable'|'nestedTable'|'stackedWasher'|'officeChair'|'bench'|'ottoman'|'dishwasher'|'oven'|'microwave'|'waterDispenser'|'dehumidifier'|'robotVac'|'dryer'|'towelRack'|'laundrySink'|'coatRack'|'monitor'|'wallTv'|'wallCabinet'|'bookshelf'|'shoeCabinet'|'benchCabinet'|'dresser'|'nightstand'|'tvFeatureWall'|'floatingTvConsole'|'floatingShoe'|'mirrorSideboard'|'glassScreen'|'frostedSlider'|'stoneCoffee'|'boxLight'|'partition'|'curvedCorner'|'curvedAccent'|'archway'|'curvedColumn'|'curvedHalfWall'|'ceilingBeam'} FixtureDisplayCategory */
 
@@ -601,8 +601,10 @@ function addPaneledCabinet(group, THREE, w, h, d, base, opts = {}) {
     const backT = 1.6;
     const backInset = 1.0;
     const backZ = carcassRear + backInset + backT / 2;
-    const carcassH = Math.max(8, bodyH - 0.5);
-    const back = addBox(group, THREE, w - sideT * 2 - 0.8, carcassH - 1.0, backT, carcassMat, base + toeH + 0.5, backZ);
+    const topBottom = base + h - topH;
+    const carcassH = Math.max(8, topBottom - (base + toeH) - 0.45);
+    const backH = Math.max(6, carcassH - 0.8);
+    const back = addBox(group, THREE, w - sideT * 2 - 0.8, backH, backT, carcassMat, base + toeH + 0.35, backZ);
     back.userData.lp3dCabinetBody = true;
     back.userData.lp3dCabinetBack = true;
     const left = addBoxAt(group, THREE, sideT, carcassH, carcassD, carcassMat, -w / 2 + sideT / 2, base + toeH, carcassZ);
@@ -616,20 +618,24 @@ function addPaneledCabinet(group, THREE, w, h, d, base, opts = {}) {
     const bottomZ = (bottomFront + bottomRear) / 2;
     const bottom = addBox(group, THREE, w - sideT * 2 - 1.0, 1.6, bottomD, carcassMat, base + toeH + 0.3, bottomZ);
     bottom.userData.lp3dCabinetBody = true;
-    if (h > 170) {
-        const crownDepth = style === 'glass' ? Math.max(8, d - 2.2) : Math.max(8, d - 1.2);
-        const crownZ = style === 'glass' ? (-d / 2 + 0.8) + crownDepth / 2 : 0;
-        const crown = addBox(group, THREE, w + 0.6, 1.2, crownDepth, reveal, base + h - 1.2, crownZ);
-        crown.userData.lp3dCabinetTop = true;
-    }
     const topDepth = style === 'glass' ? Math.max(8, d - 1.6) : d + (opts.overhang || 1.6);
     const topZ = style === 'glass' ? (-d / 2 + glassWallClear) + topDepth / 2 : 0;
     const top = addBox(
         group, THREE, w + (opts.overhang || 1.6), topH, topDepth,
         opts.counterMat || makeWoodMaterial(THREE, true, finish),
-        base + toeH + bodyH, topZ,
+        topBottom, topZ,
     );
     top.userData.lp3dCabinetTop = true;
+    if (h > 170) {
+        const crownH = 1.0;
+        const crownDepth = Math.max(8, topDepth - 2.8);
+        const crownZ = topZ - 0.2;
+        const crown = addBox(
+            group, THREE, Math.max(8, w - 3.2), crownH, crownDepth, reveal,
+            topBottom - 0.28 - crownH, crownZ,
+        );
+        crown.userData.lp3dCabinetReveal = true;
+    }
 
     const doorCount = opts.doors ?? doorCountForWidth(w);
     const gap = 0.28;
@@ -1058,9 +1064,9 @@ function buildPictureRail(group, THREE, w, h, d, base, fix) {
     const railD = Math.max(1.6, Math.min(2.4, d * 0.45));
     const railY = base + h - railH;
     addBox(group, THREE, w, railH, railD, metal, railY, 0);
-    addBox(group, THREE, 1.4, railH + 0.6, railD + 0.4, metal, railY - 0.3, 0);
-    addBoxAt(group, THREE, 1.6, railH + 0.4, railD + 0.3, metal, -w / 2 + 0.8, railY - 0.2, 0);
-    addBoxAt(group, THREE, 1.6, railH + 0.4, railD + 0.3, metal, w / 2 - 0.8, railY - 0.2, 0);
+    addBox(group, THREE, 1.4, railH - 0.4, railD + 0.5, metal, railY + 0.15, 0.15);
+    addBoxAt(group, THREE, 1.8, railH + 0.35, railD + 0.45, metal, -w / 2 - 0.35, railY - 0.12, 0.12);
+    addBoxAt(group, THREE, 1.8, railH + 0.35, railD + 0.45, metal, w / 2 + 0.35, railY - 0.12, 0.12);
     const drops = w > 160 ? [-0.32, 0, 0.32] : [-0.28, 0.28];
     const hangY = base + Math.max(36, h * 0.42);
     drops.forEach((t) => {
@@ -1114,8 +1120,8 @@ function buildSofaFeatureWall(group, THREE, w, h, d, base, fix, itemName) {
             const fy = base + h * 0.14;
             addBoxAt(group, THREE, fw, 2.2, 1.1, milk, cx, fy + fh - 2.2, faceZ + 0.7);
             addBoxAt(group, THREE, fw, 2.2, 1.1, milk, cx, fy, faceZ + 0.7);
-            addBoxAt(group, THREE, 2.2, fh, 1.1, milk, cx - fw / 2 + 1.1, fy, faceZ + 0.7);
-            addBoxAt(group, THREE, 2.2, fh, 1.1, milk, cx + fw / 2 - 1.1, fy, faceZ + 0.7);
+            addBoxAt(group, THREE, 2.2, fh - 5.2, 0.85, milk, cx - fw / 2 + 1.1, fy + 2.6, faceZ + 0.95);
+            addBoxAt(group, THREE, 2.2, fh - 5.2, 0.85, milk, cx + fw / 2 - 1.1, fy + 2.6, faceZ + 0.95);
             addBoxAt(group, THREE, fw - 10, 1.4, 0.8, cream, cx, fy + fh * 0.5, faceZ + 1.15);
         });
         addBox(group, THREE, w - 10, 2.4, 1.2, milk, base + h - 6, faceZ + 0.55);

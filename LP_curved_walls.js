@@ -7,7 +7,7 @@ import {
     makePlasterMaterial,
     makeWoodMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=31';
+} from './LP_3D_materials.js?v=32';
 
 export const CURVED_WALL_NAMES = [
     '圓弧轉角牆',
