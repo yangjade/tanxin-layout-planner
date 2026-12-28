@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=31';
-import { openPhotorealStudio } from './LP_photoreal.js?v=31';
+} from './LP_studio_ui.js?v=32';
+import { openPhotorealStudio } from './LP_photoreal.js?v=32';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=31';
-import { isCurvedWallName } from './LP_curved_walls.js?v=31';
+} from './LP_designpro.js?v=32';
+import { isCurvedWallName } from './LP_curved_walls.js?v=32';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
