@@ -5,8 +5,8 @@ import { EffectComposer } from './vendor/three/examples/jsm/postprocessing/Effec
 import { RenderPass } from './vendor/three/examples/jsm/postprocessing/RenderPass.js';
 import { SSAOPass } from './vendor/three/examples/jsm/postprocessing/SSAOPass.js';
 import { OutputPass } from './vendor/three/examples/jsm/postprocessing/OutputPass.js';
-import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=32';
-import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=32';
+import { loadNormalizedGlb, resolveFixtureGlbSource } from './LP_glbLoader.js?v=33';
+import { loadNormalizedImportedModel, resolveImportedModelSource } from './LP_model_import.js?v=33';
 import { Brush, Evaluator, SUBTRACTION } from './vendor/three-bvh-csg/index.module.js';
 import {
     buildLayout3DDescriptor,
@@ -22,7 +22,7 @@ import {
     boundsXZDelta,
     computeWalkRoomPreviewPose,
     expandFloorRingToInnerFace,
-} from './LP_3D_scene.js?v=32';
+} from './LP_3D_scene.js?v=33';
 import {
     buildFixtureMeshGroup,
     attachDoorWindowPlanMarker,
@@ -30,7 +30,7 @@ import {
     LP_3D_CATEGORY_COLORS,
     applyFinishToObject3D,
     fixtureFinishTintAllowed,
-} from './LP_3D_furniture.js?v=32';
+} from './LP_3D_furniture.js?v=33';
 import {
     makePlasterMaterial,
     makeArtPaintMaterial,
@@ -40,22 +40,22 @@ import {
     applyFloorTextureAnisotropy,
     preloadFloorPhotoMaps,
     waitForFloorPhotoMaps,
-} from './LP_3D_materials.js?v=32';
+} from './LP_3D_materials.js?v=33';
 import {
     LP_3D_PIXEL_SAMPLE_RGB,
     colorDistanceRgb,
     isBgLikeRgb,
     isWallLikeRgb,
-} from './LP_3D_pixel_rgb.js?v=32';
-import { createWalkController } from './LP_3D_walk.js?v=32';
-import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=32';
+} from './LP_3D_pixel_rgb.js?v=33';
+import { createWalkController } from './LP_3D_walk.js?v=33';
+import { disposeObject3D, disposeBrushGeometry } from './LP_3D_dispose.js?v=33';
 import {
     ORBIT_CAMERA_PRESETS,
     computeOrbitPresetCamera,
     renderSceneToPngBlob,
     downloadBlobAsFile,
     formatLayout3DPngFilename,
-} from './LP_3D_snapshot.js?v=32';
+} from './LP_3D_snapshot.js?v=33';
 import {
     createWalkCollisionCache,
     resolveWalkBodyRadiusCm,
@@ -63,7 +63,7 @@ import {
     resolveOpeningCutterCenterOnWall,
     partitionSegmentToObb,
     partitionRotationY,
-} from './LP_3D_walk_collision.js?v=32';
+} from './LP_3D_walk_collision.js?v=33';
 import {
     lightingPresetById,
     sanitizeFixtureDisplayName,
@@ -73,7 +73,7 @@ import {
     cutawaySignature,
     shouldRefreshCutawayMaterials,
     shouldRecompileCutawayMaterials,
-} from './LP_designpro.js?v=32';
+} from './LP_designpro.js?v=33';
 
 /** ExtrudeGeometry 旋轉後 shape.y 對應 world -Z，與 fixture 的 centerZ 一致 */
 function shapePointXZ(p) {
@@ -135,10 +135,19 @@ function makeShapeFromSingleRing(ring) {
     return shape;
 }
 
+/** 牆頂淺色蓋板厚度；牆身停在蓋板下方，避免頂面與側面共面閃爍 */
+const WALL_TOP_CAP_THICKNESS_CM = 3.2;
+const WALL_CAP_CLEARANCE_CM = 0.15;
+
+function wallBodyHeightCm(wallHeightCm) {
+    const height = Number(wallHeightCm) || 0;
+    return Math.max(4, height - WALL_TOP_CAP_THICKNESS_CM - WALL_CAP_CLEARANCE_CM);
+}
+
 function buildWallBrush(wall, wallMat, openings, defaults) {
     const shape = makeShapeFromRing(wall.outer, wall.inner);
     const geo = new THREE.ExtrudeGeometry(shape, {
-        depth: wall.heightCm,
+        depth: wallBodyHeightCm(wall.heightCm),
         bevelEnabled: false,
     });
     geo.rotateX(-Math.PI / 2);
@@ -352,7 +361,6 @@ export function createLayoutPlanner3DViewer(options) {
     let wallCapMatTopDown = null;
     const floorMeshes = { current: [] };
     const fixtureGroups = { current: new Map() };
-    const WALL_TOP_CAP_THICKNESS_CM = 3.2;
     const BASEBOARD_HEIGHT_CM = 9;
     const BASEBOARD_DEPTH_CM = 1.8;
     let envMapTarget = null;

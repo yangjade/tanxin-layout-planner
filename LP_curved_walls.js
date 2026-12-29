@@ -7,7 +7,7 @@ import {
     makePlasterMaterial,
     makeWoodMaterial,
     makeMarbleMaterial,
-} from './LP_3D_materials.js?v=32';
+} from './LP_3D_materials.js?v=33';
 
 export const CURVED_WALL_NAMES = [
     '圓弧轉角牆',
@@ -199,7 +199,8 @@ export function buildCurvedWallGroup(THREE, fix) {
     addMesh(group, THREE, geo, mat, base);
     const cap = makeMarbleMaterial(THREE);
     const capMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, Math.max(10, d)), cap);
-    capMesh.position.y = base + h + 1.6;
+    // 蓋板底面略高於牆頂，避免與牆頂共面閃爍
+    capMesh.position.y = base + h + 1.6 + 0.12;
     capMesh.castShadow = true;
     capMesh.receiveShadow = true;
     group.add(capMesh);
