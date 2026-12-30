@@ -8,8 +8,8 @@ import {
     shouldShowDrawHint,
     parseRoomSizeInputs,
     drawSurfaceViewForTool,
-} from './LP_studio_ui.js?v=33';
-import { openPhotorealStudio } from './LP_photoreal.js?v=33';
+} from './LP_studio_ui.js?v=34';
+import { openPhotorealStudio } from './LP_photoreal.js?v=34';
 import {
     SEED_COMBOS,
     catalogDrawerForItem,
@@ -17,8 +17,8 @@ import {
     cabinetCategoryForItem,
     sanitizeFixtureDisplayName,
     catalogNameForReplaceSelect,
-} from './LP_designpro.js?v=33';
-import { isCurvedWallName } from './LP_curved_walls.js?v=33';
+} from './LP_designpro.js?v=34';
+import { isCurvedWallName } from './LP_curved_walls.js?v=34';
 
 const CASE_NAME_KEY = 'layoutPlanner_case_name_v1';
 let inspectorPinned = false;
@@ -875,11 +875,15 @@ function bindUi() {
     });
     ['ux-room-w', 'ux-room-d', 'ux-room-h'].forEach((id) => {
         const el = document.getElementById(id);
+        el?.addEventListener('focus', () => studio()?.beginHistoryGesture?.());
         el?.addEventListener('change', () => {
             applyRoomSizeFromInputs();
             el.blur();
         });
-        el?.addEventListener('blur', applyRoomSizeFromInputs);
+        el?.addEventListener('blur', () => {
+            applyRoomSizeFromInputs();
+            studio()?.endHistoryGesture?.();
+        });
         el?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -991,6 +995,18 @@ function bindUi() {
     document.querySelectorAll('[data-counter-finish]').forEach((btn) => {
         btn.addEventListener('click', () => studio()?.setCounterFinish?.(btn.dataset.counterFinish));
     });
+    const syncDesignSwatches = () => {
+        const design = studio()?.getDesignState?.() || {};
+        document.querySelectorAll('[data-wall-finish]').forEach((btn) => {
+            btn.classList.toggle('ux-active', btn.dataset.wallFinish === design.wallFinish);
+        });
+        document.querySelectorAll('[data-counter-finish]').forEach((btn) => {
+            btn.classList.toggle('ux-active', btn.dataset.counterFinish === design.counterFinish);
+        });
+        document.querySelectorAll('[data-light]').forEach((btn) => {
+            btn.classList.toggle('ux-active', btn.dataset.light === design.lightingMood);
+        });
+    };
     document.querySelectorAll('[data-light]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             document.querySelectorAll('[data-light]').forEach((b) => b.classList.toggle('ux-active', b === btn));
@@ -1165,12 +1181,16 @@ function bindUi() {
     ['ux-dim-w', 'ux-dim-d', 'ux-dim-h', 'ux-dim-rot'].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
+        el.addEventListener('focus', () => studio()?.beginHistoryGesture?.());
         el.addEventListener('input', applyDim);
         el.addEventListener('change', () => {
             applyDim();
             el.blur();
         });
-        el.addEventListener('blur', applyDim);
+        el.addEventListener('blur', () => {
+            applyDim();
+            studio()?.endHistoryGesture?.();
+        });
         el.addEventListener('keydown', (ev) => {
             if (ev.key === 'Enter') {
                 ev.preventDefault();
@@ -1183,9 +1203,13 @@ function bindUi() {
         if (!input || input.value === '') return;
         studio()?.setSelectedUnitPrice?.(input.value, { commit });
     };
+    document.getElementById('ux-price-input')?.addEventListener('focus', () => studio()?.beginHistoryGesture?.());
     document.getElementById('ux-price-input')?.addEventListener('input', () => commitPriceInput(false));
     document.getElementById('ux-price-input')?.addEventListener('change', () => commitPriceInput(true));
-    document.getElementById('ux-price-input')?.addEventListener('blur', () => commitPriceInput(true));
+    document.getElementById('ux-price-input')?.addEventListener('blur', () => {
+        commitPriceInput(true);
+        studio()?.endHistoryGesture?.();
+    });
     document.getElementById('ux-price-reset')?.addEventListener('click', () => {
         studio()?.resetSelectedUnitPrice?.();
     });
@@ -1307,6 +1331,7 @@ function bindUi() {
         const state = studio()?.getUiState?.() || {};
         if (state.selectedId || state.selectedAreaId) inspectorPinned = false;
         syncInspectorFromSelection();
+        syncDesignSwatches();
     });
     window.addEventListener('resize', positionQuickActions);
     document.getElementById('canvas-wrapper')?.addEventListener('scroll', positionQuickActions);
