@@ -1,4 +1,4 @@
-import { ringCentroidXZ } from './LP_3D_scene.js?v=33';
+import { ringCentroidXZ } from './LP_3D_scene.js?v=34';
 
 /** @typedef {'top' | 'front_iso' | 'corner_iso'} OrbitCameraPresetId */
 

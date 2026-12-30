@@ -24,14 +24,14 @@ import {
     computeDistanceToWalls,
     compareLibraryGroupNames,
     inferStudioOpeningKind,
-} from './LP_core.js?v=33';
+} from './LP_core.js?v=34';
 import {
     resolveFixtureDisplayCategory,
     resolveFixtureDisplayHeightCm,
     resolveFixtureMountBaseCm,
-} from './LP_3D_furniture.js?v=33';
-import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=33';
-import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=33';
+} from './LP_3D_furniture.js?v=34';
+import { createHistoryGestureCoalescer } from './LP_layout_history.js?v=34';
+import { detachSelectedFromExistingLayoutGroups } from './LP_layout_group_logic.js?v=34';
 import {
     ROOM_HEIGHT_DEFAULT_CM,
     measureRoomSize,
@@ -49,21 +49,21 @@ import {
     snapDraggedWallVertex,
     propagateSharedWallPoints,
     snapCm,
-} from './LP_room_layout.js?v=33';
+} from './LP_room_layout.js?v=34';
 import {
     buildLayoutPlannerQuoteDraft,
     budgetWebDraftToCsvWithBom,
-} from './LP_quotation_budgetweb_export.js?v=33';
+} from './LP_quotation_budgetweb_export.js?v=34';
 import {
     arrayBufferToDataUrl,
     readGlbBounds,
-} from './LP_glbLoader.js?v=33';
-import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=33';
+} from './LP_glbLoader.js?v=34';
+import { prepareImportedModelFile, realisticInteriorSize, SKP_IMPORT_HINT, detectModelKind } from './LP_model_import.js?v=34';
 import {
     isSystemCabinetName,
     resolveCabinetLed,
     resolveCabinetStyle,
-} from './LP_cabinet_style.js?v=33';
+} from './LP_cabinet_style.js?v=34';
 import {
     lightingPresetById,
     seedComboById,
@@ -82,13 +82,13 @@ import {
     COUNTER_FINISHES,
     sanitizeFixtureDisplayName,
     recolorPlanSvg,
-} from './LP_designpro.js?v=33';
+} from './LP_designpro.js?v=34';
 import {
     computeTanxinQuoteTotals,
     flattenTanxinQuoteCatalog,
     normalizeQuoteExtra,
     TANXIN_TAX_NOTE,
-} from './LP_tanxin_quote.js?v=33';
+} from './LP_tanxin_quote.js?v=34';
 
 /** 開啟時於 console 輸出除錯訊息（元件載入、渲染、縮放、繪圖等） */
 const DEBUG = false;
@@ -153,8 +153,8 @@ let lp3dViewerLoadNonce = 0;
 
 function lp3dViewerModuleUrl() {
     return lp3dViewerLoadNonce
-        ? `./LP_3DViewer.js?v=33&retry=${lp3dViewerLoadNonce}`
-        : './LP_3DViewer.js?v=33';
+        ? `./LP_3DViewer.js?v=34&retry=${lp3dViewerLoadNonce}`
+        : './LP_3DViewer.js?v=34';
 }
 
 async function ensureLp3dViewer() {
@@ -2722,7 +2722,15 @@ function isEditableTextTarget(el) {
     if (tag === 'TEXTAREA') return true;
     if (tag !== 'INPUT') return false;
     const type = String(el.getAttribute('type') || 'text').toLowerCase();
-    return ['text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type);
+    // 數字、滑桿、勾選改完後，Ctrl+Z 要復原版面操作；純文字欄才保留原生文字復原。
+    return ['text', 'search', 'url', 'tel', 'email', 'password'].includes(type);
+}
+
+function commitFocusedLayoutControl() {
+    const el = document.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return;
+    if (isEditableTextTarget(el)) return;
+    if (el.tagName === 'INPUT' || el.tagName === 'SELECT') el.blur();
 }
 
 function shortcutMatches(e, code, letter) {
@@ -2752,6 +2760,7 @@ function handleUndoRedoKeydown(e) {
     if (isEditableTextTarget(e.target) || isEditableTextTarget(document.activeElement)) return;
     e.preventDefault();
     e.stopPropagation();
+    commitFocusedLayoutControl();
     if (isUndoShortcut(e) && isDrawing && currentDrawingType === 'wall') {
         undoLastWallSegment();
         return;
@@ -2814,7 +2823,9 @@ function handleKeyDown(e) {
             lp3dViewer?.restoreOrbitInteraction?.();
             notifyStudioUi();
         }
-        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedCabId) {
+        const typingEl = e.target;
+        const typing = typingEl && (typingEl.tagName === 'INPUT' || typingEl.tagName === 'TEXTAREA' || typingEl.tagName === 'SELECT' || typingEl.isContentEditable);
+        if (!typing && (e.key === 'Delete' || e.key === 'Backspace') && selectedCabId) {
             e.preventDefault();
             deleteSelectedCabinets();
         }
@@ -6250,6 +6261,9 @@ function commitSaveState() {
         quoteExtras: JSON.parse(JSON.stringify(quoteExtras)),
         layerVisibility: JSON.parse(JSON.stringify(layerVisibility)),
         roomHeightCm,
+        wallFinish,
+        counterFinish,
+        lightingMood,
     };
 
     if (history.length > 0 && historyStatesEquivalent(history[history.length - 1], currentState)) {
@@ -6272,7 +6286,24 @@ function commitSaveState() {
  * 從歷史紀錄中載入一個指定的狀態
  * @param {object} state - 要載入的狀態物件
  */
+function restoreHistorySelection(cabIds, cabId, areaId) {
+    const liveCabIds = (cabIds || []).filter((id) => placedCabinets.some((cab) => cab.id === id));
+    if (liveCabIds.length) {
+        const primary = liveCabIds.includes(cabId) ? cabId : liveCabIds[0];
+        selectCabinet(primary);
+        if (liveCabIds.length > 1) {
+            setCabinetSelection(liveCabIds, primary);
+            refreshSelectedCabinetPanel(primary);
+        }
+        return;
+    }
+    if (areaId && drawnAreas.some((area) => area.id === areaId)) selectArea(areaId);
+}
+
 function loadState(state) {
+    const keepCabIds = [...selectedCabIds];
+    const keepCabId = selectedCabId;
+    const keepAreaId = selectedAreaId;
     historyGesture.reset();
     placedCabinets = JSON.parse(JSON.stringify(state.placedCabinets));
     drawnAreas = JSON.parse(JSON.stringify(state.drawnAreas));
@@ -6287,6 +6318,10 @@ function loadState(state) {
         ? JSON.parse(JSON.stringify(state.layerVisibility))
         : {};
     if (Number(state.roomHeightCm) > 0) roomHeightCm = Math.round(Number(state.roomHeightCm));
+    if (state.wallFinish) wallFinish = state.wallFinish;
+    if (state.counterFinish) counterFinish = state.counterFinish;
+    if (state.lightingMood) lightingMood = lightingPresetById(state.lightingMood).id;
+    lp3dViewer?.setLightingMood?.(lightingMood);
 
     applyBackgroundFromHistoryState(state.background);
 
@@ -6305,6 +6340,7 @@ function loadState(state) {
     refreshBudgetModalIfOpen();
     deselectAll();
     deselectAllAreas();
+    restoreHistorySelection(keepCabIds, keepCabId, keepAreaId);
     scheduleLp3dRebuild();
     notifyStudioUi();
 }
@@ -8882,21 +8918,30 @@ window.onload = () => {
             if (scaleEl) scaleEl.value = String(next);
             updateBgTransform();
         },
+        beginHistoryGesture: () => historyGesture.begin(),
+        endHistoryGesture: () => historyGesture.end(),
         setWallFinish: (finish) => {
             if (!WALL_FINISHES[finish]) return;
+            if (wallFinish === finish) return;
             wallFinish = finish;
+            saveState();
             scheduleLp3dRebuild();
             notifyStudioUi();
         },
         setCounterFinish: (finish) => {
             if (!COUNTER_FINISHES[finish]) return;
+            if (counterFinish === finish) return;
             counterFinish = finish;
+            saveState();
             scheduleLp3dRebuild();
             notifyStudioUi();
         },
         setLightingMood: (mood) => {
-            lightingMood = lightingPresetById(mood).id;
+            const next = lightingPresetById(mood).id;
+            if (lightingMood === next) return;
+            lightingMood = next;
             lp3dViewer?.setLightingMood?.(lightingMood);
+            saveState();
             notifyStudioUi();
         },
         setCutawayEnabled: (on) => {
